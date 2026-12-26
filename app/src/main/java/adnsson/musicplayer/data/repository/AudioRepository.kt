@@ -461,11 +461,46 @@ class AudioRepository(private val context: Context) {
 
         writeExtendedCache(updatedExtendedCache)
 
+        fillMissingYears(songs)
+
         songs.sortBy { it.title.lowercase(Locale.ROOT) }
         if (currentVersion != "legacy" && currentVersion != "unknown") {
             writeLibrarySnapshot(currentVersion, canDirectScan, songs)
         }
         songs
+    }
+
+    /**
+     * MediaStore tidak selalu membaca tahun (mis. WAV/AIFF/OGG/Opus/FLAC), jadi tahun yang kosong
+     * dibaca langsung dari tag file. Hasilnya (termasuk "tidak ada tahun") disimpan per path dan
+     * dipakai ulang selama waktu ubah dan ukuran file tidak berubah.
+     */
+    private fun fillMissingYears(songs: MutableList<Song>) {
+        val cache = context.getSharedPreferences("tag_year_cache", Context.MODE_PRIVATE)
+        val editor = cache.edit()
+        val fourDigits = Regex("\\d{4}")
+        for (i in songs.indices) {
+            val song = songs[i]
+            if (song.year > 0 || song.filePath.isBlank()) continue
+            val file = File(song.filePath)
+            if (!file.canRead()) continue
+
+            val key = normalizePathKey(song.filePath)
+            val stamp = "${file.lastModified()}:${file.length()}:"
+            val cached = cache.getString(key, null)
+            val year = if (cached != null && cached.startsWith(stamp)) {
+                cached.substring(stamp.length).toIntOrNull() ?: 0
+            } else {
+                // Gagal baca tidak disimpan, supaya dicoba lagi pada scan berikutnya.
+                val data = SongTagReader.read(file) ?: continue
+                val date = data.entries.firstOrNull { it.key == TagKeys.DATE }?.value.orEmpty()
+                val parsed = fourDigits.find(date)?.value?.toInt() ?: 0
+                editor.putString(key, stamp + parsed)
+                parsed
+            }
+            if (year > 0) songs[i] = song.copy(year = year)
+        }
+        editor.apply()
     }
 
     private fun resolveStorageRoots(): List<File> {

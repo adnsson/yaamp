@@ -182,7 +182,8 @@ internal fun LazyListScope.tagEditorItems(
                                 extraFields.count { it.original.isNotBlank() || it.dirty }
                             ),
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Text(

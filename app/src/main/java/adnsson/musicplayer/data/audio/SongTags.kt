@@ -732,6 +732,7 @@ object SongTagReader {
                     val vb = parseVorbisComments(d, 0)
                     if (vb != null) {
                         for ((k, v) in vb.raw) {
+                            if (k.equals("YEAR", true) && vb.raw.any { it.first.equals("DATE", true) }) continue
                             if (isPictureKey(k)) {
                                 art = true
                             } else {
@@ -799,6 +800,8 @@ object SongTagReader {
                 val vb = parseVorbisComments(c, offset)
                 if (vb != null) {
                     for ((k, v) in vb.raw) {
+                        // YEAR hanya cadangan untuk DATE, jangan tampil dua kali
+                        if (k.equals("YEAR", true) && vb.raw.any { it.first.equals("DATE", true) }) continue
                         if (isPictureKey(k)) art = true else entries.addAll(vorbisToEntries(k, v))
                     }
                 }

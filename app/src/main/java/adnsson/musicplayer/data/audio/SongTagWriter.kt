@@ -289,6 +289,7 @@ object SongTagWriter {
             if (rawKey.isEmpty()) continue
             finalComments.add(Pair(rawKey, value))
         }
+        SongTagWriter.addYearTag(finalComments, changes)
         val commentBlock = buildVorbisBlock(vendor, finalComments)
         if (commentBlock.size >= (1 shl 24)) return null
         if (commentIndex >= 0) {
@@ -324,6 +325,12 @@ object SongTagWriter {
         out.write((data.size shr 8) and 0xFF)
         out.write(data.size and 0xFF)
         out.write(data)
+    }
+
+    // Pemindai Android membaca tahun Vorbis dari YEAR, jadi tulis bersama DATE
+    internal fun addYearTag(out: MutableList<Pair<String, String>>, changes: Map<String, String>) {
+        val year = changes[TagKeys.DATE]?.trim()?.take(4).orEmpty()
+        if (year.isNotEmpty()) out.add(Pair("YEAR", year))
     }
 
     internal fun sanitizeVorbisKey(k: String): String =
@@ -1046,6 +1053,26 @@ internal object OggTagWriter {
         return pages
     }
 
+    private fun pagesEnd(raf: RandomAccessFile, from: Long, len: Long): Long {
+        var p = from
+        var flags = 0
+        val h = ByteArray(27)
+        while (p + 27 <= len) {
+            raf.seek(p)
+            raf.readFully(h)
+            if (!startsWith(h, "OggS")) break
+            val tab = ByteArray(u8(h, 26))
+            if (p + 27 + tab.size > len) break
+            raf.readFully(tab)
+            val next = p + 27 + tab.size + tab.sumOf { it.toInt() and 0xFF }
+            if (next > len) break
+            flags = u8(h, 5)
+            p = next
+        }
+        // Buang ekor hanya jika stream sudah ditutup (EOS) dan sisanya kecil
+        return if ((flags and 0x04) != 0 && len - p <= 65536) p else len
+    }
+
     fun plan(
         raf: RandomAccessFile,
         len: Long,
@@ -1110,6 +1137,7 @@ internal object OggTagWriter {
             if (rawKey.isEmpty()) continue
             fin.add(Pair(rawKey, value))
         }
+        SongTagWriter.addYearTag(fin, changes)
         if (artwork != null && artwork.bytes.isNotEmpty()) {
             fin.add(Pair("METADATA_BLOCK_PICTURE", PictureBlockCodec.encodeBase64(artwork.bytes, artwork.mimeType)))
         }
@@ -1130,10 +1158,11 @@ internal object OggTagWriter {
         val ops = ArrayList<PatchOp>()
         ops.add(PatchOp.Copy(0, pg0.end))
         ops.add(PatchOp.Bytes(pagesBytes.toByteArray()))
+        val audioEnd = pagesEnd(raf, headerEnd, len)
         if (delta == 0) {
-            ops.add(PatchOp.Copy(headerEnd, len))
+            ops.add(PatchOp.Copy(headerEnd, audioEnd))
         } else {
-            ops.add(PatchOp.OggRenumber(headerEnd, len, serial, delta))
+            ops.add(PatchOp.OggRenumber(headerEnd, audioEnd, serial, delta))
         }
         return ops
     }
