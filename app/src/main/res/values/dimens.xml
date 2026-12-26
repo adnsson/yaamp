@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget layar utama (layout/widget_music_player.xml) -->
+    <dimen name="widget_padding">14dp</dimen>
+    <dimen name="widget_cover_size">118dp</dimen>
+    <dimen name="widget_content_margin_start">20dp</dimen>
+    <dimen name="widget_title_margin_top">3dp</dimen>
+    <dimen name="widget_controls_margin_top">14dp</dimen>
+    <dimen name="widget_controls_padding_h">6dp</dimen>
+    <dimen name="widget_controls_padding_v">5dp</dimen>
+    <dimen name="widget_button_height">38dp</dimen>
+    <dimen name="widget_play_button_height">44dp</dimen>
+    <dimen name="widget_divider_height">20dp</dimen>
+    <dimen name="widget_divider_margin">4dp</dimen>
+</resources>

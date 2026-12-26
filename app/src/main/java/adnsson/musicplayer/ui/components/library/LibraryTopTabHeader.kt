@@ -1,0 +1,188 @@
+package adnsson.musicplayer.ui.components.library
+
+import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.foundation.layout.offset
+import adnsson.musicplayer.R
+import adnsson.musicplayer.model.LibraryTab
+import adnsson.musicplayer.ui.components.sheet.ExpressiveActionBottomSheet
+import adnsson.musicplayer.ui.components.sheet.SheetMenuAction
+import adnsson.musicplayer.ui.theme.Dimens
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+
+@Composable
+fun LibraryTopTabHeader(
+    selectedTab: LibraryTab,
+    tabs: List<LibraryTab>,
+    onSelectTab: (LibraryTab) -> Unit,
+    trailingActions: @Composable RowScope.() -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val activeTitle = stringResource(selectedTab.labelRes())
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(start = Dimens.Space20, end = Dimens.Space16, top = Dimens.Space12, bottom = Dimens.Space16)
+    ) {
+        Column(
+            modifier = Modifier.weight(1f)
+        ) {
+            LibraryTabTitleMenu(
+                title = activeTitle,
+                selectedTab = selectedTab,
+                tabs = tabs,
+                onSelectTab = onSelectTab
+            )
+
+            Spacer(modifier = Modifier.height(Dimens.Space8))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                tabs.forEach { tab ->
+                    val isSelected = tab == selectedTab
+                    val dotWidth by animateDpAsState(
+                        targetValue = if (isSelected) Dimens.Space18 else Dimens.Space6,
+                        animationSpec = tween(durationMillis = 220),
+                        label = "tab_dot_width"
+                    )
+                    val dotColor by animateColorAsState(
+                        targetValue = if (isSelected) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                        },
+                        animationSpec = tween(durationMillis = 180),
+                        label = "tab_dot_color"
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .width(dotWidth)
+                            .height(Dimens.Space6)
+                            .clip(CircleShape)
+                            .background(dotColor)
+                            .clickable { onSelectTab(tab) }
+                    )
+                }
+            }
+        }
+
+        // Naikkan setengah tinggi area titik tab agar tombol sejajar dengan judul.
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.offset(y = -(Dimens.Space8 + Dimens.Space6) / 2),
+            content = trailingActions
+        )
+    }
+}
+
+@Composable
+private fun LibraryTabTitleMenu(
+    title: String,
+    selectedTab: LibraryTab,
+    tabs: List<LibraryTab>,
+    onSelectTab: (LibraryTab) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .clip(RoundedCornerShape(Dimens.Space12))
+                .clickable { expanded = true }
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+        }
+
+        if (expanded) {
+            val actions = tabs.map { tab ->
+                SheetMenuAction(
+                    label = stringResource(tab.labelRes()),
+                    icon = tab.menuIcon(),
+                    isSelected = tab == selectedTab,
+                    onClick = { onSelectTab(tab) }
+                )
+            }
+            ExpressiveActionBottomSheet(
+                title = stringResource(R.string.nav_library),
+                actions = actions,
+                onDismiss = { expanded = false }
+            )
+        }
+    }
+}
+
+private fun LibraryTab.labelRes(): Int = when (this) {
+    LibraryTab.SONGS -> R.string.tab_songs
+    LibraryTab.ARTISTS -> R.string.tab_artists
+    LibraryTab.ALBUMS -> R.string.tab_albums
+    LibraryTab.FOLDERS -> R.string.tab_folders
+    LibraryTab.PLAYLISTS -> R.string.tab_playlists
+    LibraryTab.GENRES -> R.string.tab_genres
+    LibraryTab.YEARS -> R.string.tab_years
+    LibraryTab.SEARCH -> R.string.nav_search
+}
+
+private fun LibraryTab.menuIcon(): ImageVector = when (this) {
+    LibraryTab.SONGS -> Icons.Rounded.MusicNote
+    LibraryTab.ARTISTS -> Icons.Rounded.Person
+    LibraryTab.ALBUMS -> Icons.Rounded.Album
+    LibraryTab.FOLDERS -> Icons.Rounded.Folder
+    LibraryTab.PLAYLISTS -> Icons.AutoMirrored.Rounded.QueueMusic
+    LibraryTab.GENRES -> Icons.Rounded.Category
+    LibraryTab.YEARS -> Icons.Rounded.CalendarMonth
+    LibraryTab.SEARCH -> Icons.Rounded.Search
+}
