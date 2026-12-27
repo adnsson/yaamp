@@ -72,12 +72,16 @@
     <string name="tab_albums">Albums</string>
     <string name="tab_playlists">Playlists</string>
     <string name="tab_folders">Folders</string>
+    <string name="tab_genres">Genres</string>
+    <string name="tab_years">Years</string>
     <string name="nav_library">Library</string>
     <string name="nav_search">Search</string>
     <string name="empty_songs_library">No songs found in library yet</string>
     <string name="empty_artists_library">No artists found in library yet</string>
     <string name="empty_albums_library">No albums found in library yet</string>
     <string name="empty_folders_library">No music folders found yet</string>
+    <string name="empty_genres_library">No genres yet</string>
+    <string name="empty_years_library">No years yet</string>
     <string name="cd_grid_view">Grid view</string>
     <string name="cd_list_view">List view</string>
 
@@ -192,7 +196,7 @@
     <string name="unknown_year">Unknown Year</string>
     <string name="collection_search_hint">Search this list…</string>
 
-    <!-- Sorting -->
+    <!-- Sorting and filtering -->
     <string name="sort_action">Sort</string>
     <string name="sort_title">Title</string>
     <string name="sort_album">Album</string>
@@ -204,6 +208,12 @@
     <string name="sort_year">Year</string>
     <string name="sort_direction_asc">Ascending (A → Z)</string>
     <string name="sort_direction_desc">Descending (Z → A)</string>
+    <string name="filter_action">Filter</string>
+    <string name="filter_quality">Audio quality</string>
+    <string name="filter_format">File format</string>
+    <string name="filter_apply">Apply</string>
+    <string name="filter_clear">Clear</string>
+    <string name="empty_filtered_songs">No songs match this filter</string>
 
     <!-- Time and duration groups -->
     <string name="bucket_today">Today</string>
@@ -679,22 +689,14 @@
     <string name="backup_cat_profile_desc">Name, profile photo, and banner</string>
 
     <!-- Widget -->
+    <string name="widget_default_title">Music</string>
+    <string name="widget_favorite_desc">Favorite</string>
+    <string name="widget_circle_label">Music circle</string>
     <string name="widget_config_subtitle">Choose how this widget looks on your home screen.</string>
     <string name="widget_style_label">Style</string>
     <string name="widget_style_artwork">Artwork colors</string>
     <string name="widget_show_artist">Show artist name</string>
     <string name="widget_save">Save widget</string>
-    <string name="widget_default_artist">Tap to open music library</string>
+    <string name="widget_default_artist">Play some music</string>
     <string name="widget_style_system">System</string>
-    <string name="widget_tap_open_library">Tap to open library</string>
-    <string name="tab_genres">Genres</string>
-    <string name="tab_years">Years</string>
-    <string name="empty_genres_library">No genres yet</string>
-    <string name="empty_years_library">No years yet</string>
-    <string name="filter_action">Filter</string>
-    <string name="filter_quality">Audio quality</string>
-    <string name="filter_format">File format</string>
-    <string name="filter_apply">Apply</string>
-    <string name="filter_clear">Clear</string>
-    <string name="empty_filtered_songs">No songs match this filter</string>
 </resources>

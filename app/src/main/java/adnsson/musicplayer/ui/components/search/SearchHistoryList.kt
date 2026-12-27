@@ -57,7 +57,6 @@ internal fun LazyListScope.searchHistoryList(
     item(key = "search_results_header") {
         BrowseSectionHeader(
             title = stringResource(R.string.search_history_title),
-            icon = Icons.Rounded.History,
             trailingContent = if (historySections.isNotEmpty()) {
                 {
                     Surface(

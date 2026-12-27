@@ -59,7 +59,7 @@ internal fun WidgetLivePreviewCard(
     ) {
         Box(
             modifier = Modifier
-                .size(116.dp)
+                .size(132.dp)
                 .clip(RoundedCornerShape(Dimens.Space20))
                 .background(artBg),
             contentAlignment = Alignment.Center
@@ -107,7 +107,17 @@ internal fun WidgetLivePreviewCard(
                 )
             }
 
-            Spacer(modifier = Modifier.height(Dimens.Space14))
+            LinearProgressIndicator(
+                progress = { 0.2f },
+                color = playBg,
+                trackColor = palette.outlineVariant,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = Dimens.Space8)
+                    .height(4.dp)
+            )
+
+            Spacer(modifier = Modifier.height(Dimens.Space8))
 
             Row(
                 modifier = Modifier

@@ -264,6 +264,7 @@ fun NowPlayingScreen(
 
                 CoverArtCarousel(
                     song = song,
+                    isPlaying = isPlaying,
                     prevSong = prevSong,
                     nextSong = nextSong,
                     swipeTrackChangeEnabled = coverArtSwipeTrackChange,

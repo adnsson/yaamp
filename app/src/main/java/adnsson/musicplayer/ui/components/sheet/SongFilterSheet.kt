@@ -157,6 +157,15 @@ private fun <T> FilterChipSection(
                 selected = isSelected,
                 onClick = { onChange(if (isSelected) selected - option else selected + option) },
                 label = { Text(label(option)) },
+                border = null,
+                shape = RoundedCornerShape(Dimens.Space10),
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
+                ),
                 leadingIcon = if (isSelected) {
                     {
                         Icon(

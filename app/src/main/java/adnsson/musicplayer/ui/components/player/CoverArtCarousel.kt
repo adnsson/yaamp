@@ -1,5 +1,11 @@
 package adnsson.musicplayer.ui.components.player
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.Alignment
 import adnsson.musicplayer.model.Song
 import adnsson.musicplayer.ui.components.animation.playerSharedElement
 import adnsson.musicplayer.ui.components.artwork.PreloadCover
@@ -41,6 +47,7 @@ private const val SWIPE_RESET_FALLBACK_MS = 300L
 @Composable
 internal fun CoverArtCarousel(
     song: Song,
+    isPlaying: Boolean,
     prevSong: Song?,
     nextSong: Song?,
     swipeTrackChangeEnabled: Boolean,
@@ -53,6 +60,7 @@ internal fun CoverArtCarousel(
     onInteractiveMinimizeEnd: (Float) -> Unit
 ) {
     val density = LocalDensity.current
+    var showVisualizer by rememberSaveable { mutableStateOf(false) }
     val carouselGapPx = remember(density) { with(density) { Dimens.Space14.toPx() } }
     val coverScope = rememberCoroutineScope()
     val coverDragOffsetX = remember(song.id) { Animatable(0f) }
@@ -286,6 +294,29 @@ internal fun CoverArtCarousel(
                 contentDescription = song.album,
                 modifier = Modifier.fillMaxSize()
             )
+
+            // Seluruh cover: ketuk untuk menampilkan atau menyembunyikan visualizer
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        enabled = !hasSubOverlay
+                    ) { showVisualizer = !showVisualizer }
+            ) {
+                if (showVisualizer) {
+                    MiniEqualizerVisualizer(
+                        isPlaying = isPlaying,
+                        barColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                        barWidth = 8.dp,
+                        barSpacing = 6.dp,
+                        barCount = 10,
+                        modifier = Modifier.height(140.dp)
+                    )
+                }
+            }
         }
     }
 }

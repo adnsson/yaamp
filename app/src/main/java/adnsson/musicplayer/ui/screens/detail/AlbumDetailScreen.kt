@@ -1,5 +1,16 @@
 package adnsson.musicplayer.ui.screens.detail
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import adnsson.musicplayer.util.showToast
+import adnsson.musicplayer.ui.components.artwork.CoverViewerDialog
+import adnsson.musicplayer.data.artwork.saveCoverToGallery
+import adnsson.musicplayer.data.artwork.loadFullCover
+import adnsson.musicplayer.data.artwork.FullCover
 import adnsson.musicplayer.R
 import adnsson.musicplayer.data.artwork.ArtworkResolver
 import adnsson.musicplayer.data.repository.AudioRepository
@@ -60,6 +71,11 @@ fun AlbumDetailScreen(
 ) {
     var showTagEditor by remember { mutableStateOf(false) }
     var artworkRefreshNonce by remember(album.id) { mutableStateOf(0) }
+    var showCoverViewer by remember(album.id) { mutableStateOf(false) }
+    var viewerCover by remember(album.id) { mutableStateOf<FullCover?>(null) }
+    var viewerLoading by remember(album.id) { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val totalDurationMs = remember(album.songs) { album.songs.sumOf { it.durationMs } }
     val songsCountText = stringResource(R.string.songs_count_format, album.songs.size)
     val metaSubtitle = if (album.year > 0) {
@@ -100,7 +116,9 @@ fun AlbumDetailScreen(
                 model = "${album.coverUri}#v=$artworkRefreshNonce",
                 contentDescription = album.title,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable(enabled = album.songs.isNotEmpty()) { showCoverViewer = true }
             )
         },
         heroSubtitles = {
@@ -127,6 +145,37 @@ fun AlbumDetailScreen(
             )
         }
     )
+
+    if (showCoverViewer) {
+        LaunchedEffect(album.id, artworkRefreshNonce) {
+            viewerLoading = true
+            viewerCover = null
+            // fromEmbedded = true mengambil gambar asli dari file lagu bila ada
+            viewerCover = loadFullCover(
+                context = context,
+                model = album.coverUri,
+                song = album.songs.first(),
+                fromEmbedded = true
+            )
+            viewerLoading = false
+        }
+        CoverViewerDialog(
+            cover = viewerCover,
+            loading = viewerLoading,
+            onDownload = {
+                val cover = viewerCover ?: return@CoverViewerDialog
+                scope.launch {
+                    val ok = withContext(Dispatchers.IO) {
+                        saveCoverToGallery(context, cover, "${album.artist} - ${album.title}")
+                    }
+                    context.showToast(
+                        context.getString(if (ok) R.string.tag_cover_saved else R.string.tag_cover_save_failed)
+                    )
+                }
+            },
+            onDismiss = { showCoverViewer = false }
+        )
+    }
 
     if (showTagEditor) {
         TagEditorOverlay(

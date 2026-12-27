@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <FrameLayout
+        android:layout_width="@dimen/widget_circle_size"
+        android:layout_height="@dimen/widget_circle_size"
+        android:layout_gravity="center">
+
+        <ImageView
+            android:id="@+id/widget_circle_art"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/app_name"
+            android:src="@drawable/widget_default_cover_circle" />
+
+        <ImageView
+            android:id="@+id/widget_circle_favorite"
+            android:layout_width="@dimen/widget_circle_favorite_size"
+            android:layout_height="@dimen/widget_circle_favorite_size"
+            android:layout_gravity="top|end"
+            android:background="@drawable/bg_widget_play_circle"
+            android:contentDescription="@string/widget_favorite_desc"
+            android:scaleType="center"
+            android:src="@drawable/ic_widget_heart" />
+
+        <ImageView
+            android:id="@+id/widget_circle_play_pause"
+            android:layout_width="@dimen/widget_circle_play_size"
+            android:layout_height="@dimen/widget_circle_play_size"
+            android:layout_gravity="bottom|start"
+            android:background="@drawable/bg_widget_circle_play"
+            android:contentDescription="@string/play_pause_desc"
+            android:scaleType="center"
+            android:src="@drawable/ic_widget_play" />
+    </FrameLayout>
+</FrameLayout>

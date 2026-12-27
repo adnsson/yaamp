@@ -388,7 +388,7 @@ fun SongPreferenceCard(
                         Spacer(modifier = Modifier.width(Dimens.Space6))
                     }
                     Text(
-                        text = "${song.artist} / ${song.album}",
+                        text = song.artist,
                         style = MaterialTheme.typography.bodySmall,
                         color = activeSubtitleColor,
                         maxLines = 1,

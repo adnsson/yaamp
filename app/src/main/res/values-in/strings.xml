@@ -70,12 +70,16 @@
     <string name="tab_albums">Album</string>
     <string name="tab_playlists">Playlist</string>
     <string name="tab_folders">Folder</string>
+    <string name="tab_genres">Genre</string>
+    <string name="tab_years">Tahun</string>
     <string name="nav_library">Pustaka</string>
     <string name="nav_search">Cari</string>
     <string name="empty_songs_library">Belum ada lagu yang ditemukan di pustaka</string>
     <string name="empty_artists_library">Belum ada artis yang ditemukan di pustaka</string>
     <string name="empty_albums_library">Belum ada album yang ditemukan di pustaka</string>
     <string name="empty_folders_library">Belum ada folder musik yang ditemukan</string>
+    <string name="empty_genres_library">Belum ada genre</string>
+    <string name="empty_years_library">Belum ada tahun</string>
     <string name="cd_grid_view">Tampilan grid</string>
     <string name="cd_list_view">Tampilan list</string>
 
@@ -190,7 +194,7 @@
     <string name="unknown_year">Tahun Tidak Diketahui</string>
     <string name="collection_search_hint">Cari di daftar ini…</string>
 
-    <!-- Sorting -->
+    <!-- Sorting and filtering -->
     <string name="sort_action">Urutkan</string>
     <string name="sort_title">Judul</string>
     <string name="sort_album">Album</string>
@@ -202,6 +206,12 @@
     <string name="sort_year">Tahun</string>
     <string name="sort_direction_asc">Menaik (A → Z)</string>
     <string name="sort_direction_desc">Menurun (Z → A)</string>
+    <string name="filter_action">Filter</string>
+    <string name="filter_quality">Kualitas audio</string>
+    <string name="filter_format">Format file</string>
+    <string name="filter_apply">Terapkan</string>
+    <string name="filter_clear">Hapus</string>
+    <string name="empty_filtered_songs">Tidak ada lagu yang cocok dengan filter</string>
 
     <!-- Time and duration groups -->
     <string name="bucket_today">Hari Ini</string>
@@ -676,22 +686,14 @@
     <string name="backup_cat_profile_desc">Nama, foto profil, dan banner</string>
 
     <!-- Widget -->
+    <string name="widget_default_title">Musik</string>
+    <string name="widget_favorite_desc">Favorit</string>
+    <string name="widget_circle_label">Musik bulat</string>
     <string name="widget_config_subtitle">Pilih tampilan widget ini di layar utama Anda.</string>
     <string name="widget_style_label">Gaya</string>
     <string name="widget_style_artwork">Warna sampul</string>
     <string name="widget_show_artist">Tampilkan nama artis</string>
     <string name="widget_save">Simpan widget</string>
-    <string name="widget_default_artist">Ketuk untuk membuka pustaka musik</string>
+    <string name="widget_default_artist">Putar musik</string>
     <string name="widget_style_system">Sistem</string>
-    <string name="widget_tap_open_library">Ketuk untuk membuka pustaka</string>
-    <string name="tab_genres">Genre</string>
-    <string name="tab_years">Tahun</string>
-    <string name="empty_genres_library">Belum ada genre</string>
-    <string name="empty_years_library">Belum ada tahun</string>
-    <string name="filter_action">Filter</string>
-    <string name="filter_quality">Kualitas audio</string>
-    <string name="filter_format">Format file</string>
-    <string name="filter_apply">Terapkan</string>
-    <string name="filter_clear">Hapus</string>
-    <string name="empty_filtered_songs">Tidak ada lagu yang cocok dengan filter</string>
 </resources>

@@ -1,5 +1,7 @@
 package adnsson.musicplayer.ui.components.artwork
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.IconButtonDefaults
 import adnsson.musicplayer.R
 import adnsson.musicplayer.data.artwork.FullCover
 import adnsson.musicplayer.ui.components.feedback.ExpressiveLoadingIndicator
@@ -55,7 +57,10 @@ fun CoverViewerDialog(
     val context = LocalContext.current
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
         var scale by remember { mutableFloatStateOf(1f) }
         var offset by remember { mutableStateOf(Offset.Zero) }
@@ -100,18 +105,21 @@ fun CoverViewerDialog(
                     modifier = Modifier
                         .fillMaxSize()
                         .pointerInput(Unit) {
-                            detectTransformGestures { _, pan, zoom, _ ->
-                                scale = (scale * zoom).coerceIn(1f, 6f)
-                                offset = if (scale <= 1f) Offset.Zero else offset + pan
-                            }
+                            detectTapGestures(onDoubleTap = {
+                                scale = 1f
+                                offset = Offset.Zero
+                            })
                         }
                         .pointerInput(Unit) {
-                            detectTapGestures(
-                                onDoubleTap = {
-                                    scale = if (scale > 1f) 1f else 2.5f
-                                    offset = Offset.Zero
-                                }
-                            )
+                            detectTransformGestures { _, pan, zoom, _ ->
+                                scale = (scale * zoom).coerceIn(1f, 4f)
+                                val maxX = size.width * (scale - 1f) / 2f
+                                val maxY = size.height * (scale - 1f) / 2f
+                                offset = Offset(
+                                    (offset.x + pan.x).coerceIn(-maxX, maxX),
+                                    (offset.y + pan.y).coerceIn(-maxY, maxY)
+                                )
+                            }
                         }
                         .graphicsLayer {
                             scaleX = scale
@@ -137,21 +145,25 @@ fun CoverViewerDialog(
                 )
             }
 
+            val buttonColors = IconButtonDefaults.iconButtonColors(
+                containerColor = Color.Black.copy(alpha = 0.45f),
+                contentColor = Color.White,
+                disabledContainerColor = Color.Black.copy(alpha = 0.45f),
+                disabledContentColor = Color.White.copy(alpha = 0.4f)
+            )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.TopCenter)
-                    .background(Color.Black.copy(alpha = 0.2f))
                     .statusBarsPadding()
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .padding(horizontal = 8.dp, vertical = 8.dp)
             ) {
-                IconButton(onClick = onDismiss) {
+                IconButton(onClick = onDismiss, colors = buttonColors) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.tag_cover_close),
-                        tint = Color.White
+                        contentDescription = stringResource(R.string.tag_cover_close)
                     )
                 }
                 if (cover != null) {
@@ -163,14 +175,16 @@ fun CoverViewerDialog(
                             Formatter.formatShortFileSize(context, cover.bytes.size.toLong())
                         ),
                         style = MaterialTheme.typography.labelLarge,
-                        color = Color.White
+                        color = Color.White,
+                        modifier = Modifier
+                            .background(Color.Black.copy(alpha = 0.45f), CircleShape)
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
                     )
                 }
-                IconButton(onClick = onDownload, enabled = cover != null) {
+                IconButton(onClick = onDownload, enabled = cover != null, colors = buttonColors) {
                     Icon(
                         imageVector = Icons.Rounded.Download,
-                        contentDescription = stringResource(R.string.tag_cover_download),
-                        tint = if (cover != null) Color.White else Color.White.copy(alpha = 0.4f)
+                        contentDescription = stringResource(R.string.tag_cover_download)
                     )
                 }
             }

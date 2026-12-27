@@ -1,11 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Widget layar utama (layout/widget_music_player.xml) -->
-    <dimen name="widget_padding">14dp</dimen>
-    <dimen name="widget_cover_size">118dp</dimen>
-    <dimen name="widget_content_margin_start">20dp</dimen>
+    <dimen name="widget_progress_margin_top">8dp</dimen>
+    <dimen name="widget_progress_margin_h">8dp</dimen>
+    <dimen name="widget_progress_height">4dp</dimen>
+    <dimen name="widget_circle_size">156dp</dimen>
+    <dimen name="widget_circle_favorite_size">48dp</dimen>
+    <dimen name="widget_circle_play_size">56dp</dimen>
+    <dimen name="widget_padding">12dp</dimen>
+    <dimen name="widget_cover_size">140dp</dimen>
+    <dimen name="widget_content_margin_start">14dp</dimen>
     <dimen name="widget_title_margin_top">3dp</dimen>
-    <dimen name="widget_controls_margin_top">14dp</dimen>
+    <dimen name="widget_controls_margin_top">8dp</dimen>
     <dimen name="widget_controls_padding_h">6dp</dimen>
     <dimen name="widget_controls_padding_v">5dp</dimen>
     <dimen name="widget_button_height">38dp</dimen>

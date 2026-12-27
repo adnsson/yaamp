@@ -1,5 +1,6 @@
 package adnsson.musicplayer.ui.screens.player
 
+import androidx.compose.ui.draw.alpha
 import adnsson.musicplayer.R
 import adnsson.musicplayer.player.audio.AudioEqualizerManager
 import adnsson.musicplayer.player.audio.EqPreset
@@ -293,7 +294,8 @@ fun EqualizerScreen(
                             horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState())
+                                .horizontalScroll(rememberScrollState(), enabled = !eqState.isLocked)
+                                .alpha(if (eqState.isLocked) 0.38f else 1f)
                         ) {
                             AudioEqualizerManager.PRESETS.forEach { preset ->
                                 val selected = eqState.activePresetName.equals(preset.name, ignoreCase = true)
@@ -306,7 +308,7 @@ fun EqualizerScreen(
                                     },
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(Dimens.Space10))
-                                        .clickable { onSelectPreset(preset) }
+                                        .clickable(enabled = !eqState.isLocked) { onSelectPreset(preset) }
                                 ) {
                                     Text(
                                         text = preset.name,

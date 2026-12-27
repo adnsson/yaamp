@@ -8,6 +8,7 @@ import adnsson.musicplayer.model.LyricAlignment
 import adnsson.musicplayer.model.LyricSettings
 import adnsson.musicplayer.ui.screens.settings.HomeSectionType
 import adnsson.musicplayer.util.showToast
+import adnsson.musicplayer.widget.MusicCircleWidgetProvider
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
@@ -153,6 +154,13 @@ class AppSettings(private val context: Context, val prefs: SharedPreferences, de
         )
     }
 
+    /** Sinkronkan favorit yang diubah dari luar UI (mis. widget). */
+    fun reloadFavoriteSongs() {
+        favoriteSongIds = prefs.getString(PrefKeys.FAVORITE_SONG_IDS, null)
+            ?.split(",")?.mapNotNull { it.toLongOrNull() }?.toSet()
+            .orEmpty()
+    }
+
     fun toggleFavoriteSong(songId: Long) {
         val isCurrentlyFavorite = songId in favoriteSongIds
         val updated = if (isCurrentlyFavorite) favoriteSongIds - songId else favoriteSongIds + songId
@@ -281,11 +289,24 @@ private const val SLEEP_FINISH_LAST_SONG_KEY = "sleep_finish_last_song"
 @Composable
 fun rememberAppSettings(): AppSettings {
     val context = LocalContext.current
-    return remember {
+    val settings = remember {
         AppSettings(
             context = context,
             prefs = context.getSharedPreferences(PrefKeys.FILE, Context.MODE_PRIVATE),
             defaultUserName = context.getString(R.string.default_user_name)
         )
     }
+    DisposableEffect(settings) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == PrefKeys.FAVORITE_SONG_IDS) {
+                settings.reloadFavoriteSongs()
+                MusicCircleWidgetProvider.updateAll(context)
+            }
+        }
+        settings.prefs.registerOnSharedPreferenceChangeListener(listener)
+        // Widget bisa mengubah favorit sebelum listener terpasang
+        settings.reloadFavoriteSongs()
+        onDispose { settings.prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    return settings
 }

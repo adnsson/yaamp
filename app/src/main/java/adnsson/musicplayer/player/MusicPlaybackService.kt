@@ -169,6 +169,19 @@ class MusicPlaybackService : MediaSessionService() {
         mainHandler.post(enginePoller)
     }
 
+    private val widgetProgressTicker = object : Runnable {
+        override fun run() {
+            val player = currentExoPlayer ?: return
+            if (!player.isPlaying) return
+            MusicWidgetProvider.updateProgress(
+                this@MusicPlaybackService,
+                player.currentPosition.coerceAtLeast(0L),
+                player.duration.takeIf { it != C.TIME_UNSET } ?: 0L
+            )
+            mainHandler.postDelayed(this, 1_000L)
+        }
+    }
+
     private val usbReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
@@ -396,8 +409,12 @@ class MusicPlaybackService : MediaSessionService() {
             meta?.title?.toString(),
             meta?.artist?.toString(),
             meta?.artworkUri,
-            player.isPlaying
+            player.isPlaying,
+            player.currentPosition.coerceAtLeast(0L),
+            player.duration.takeIf { it != C.TIME_UNSET } ?: 0L
         )
+        mainHandler.removeCallbacks(widgetProgressTicker)
+        if (player.isPlaying) mainHandler.postDelayed(widgetProgressTicker, 1_000L)
     }
 
     private fun restoreQueue(player: Player) {
@@ -584,7 +601,9 @@ class MusicPlaybackService : MediaSessionService() {
                 if (events.containsAny(
                         Player.EVENT_TIMELINE_CHANGED,
                         Player.EVENT_MEDIA_ITEM_TRANSITION,
-                        Player.EVENT_IS_PLAYING_CHANGED
+                        Player.EVENT_IS_PLAYING_CHANGED,
+                        Player.EVENT_PLAYBACK_STATE_CHANGED,
+                        Player.EVENT_POSITION_DISCONTINUITY
                     )
                 ) {
                     saveSession(player, events.contains(Player.EVENT_TIMELINE_CHANGED))

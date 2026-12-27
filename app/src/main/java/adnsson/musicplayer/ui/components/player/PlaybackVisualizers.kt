@@ -56,7 +56,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 @OptIn(UnstableApi::class)
 object AudioFrequencyState {
-    private val _bands = MutableStateFlow(floatArrayOf(0.22f, 0.30f, 0.26f, 0.22f, 0.18f))
+    private val _bands = MutableStateFlow(floatArrayOf(0.22f, 0.30f, 0.28f, 0.26f, 0.24f, 0.22f, 0.21f, 0.20f, 0.18f, 0.18f))
     val bands: StateFlow<FloatArray> = _bands.asStateFlow()
 
     @Volatile
@@ -65,12 +65,12 @@ object AudioFrequencyState {
     val hasLiveSignal: Boolean
         get() = (SystemClock.elapsedRealtime() - lastUpdateMs) < 500L
 
-    // Pusat frekuensi 5 band: 60 Hz, 180 Hz, 550 Hz, 2 kHz, 7 kHz
-    private val targetFreqs = floatArrayOf(60f, 180f, 550f, 2000f, 7000f)
-    private val bandGains = floatArrayOf(1.1f, 1.3f, 1.6f, 2.2f, 3.0f)
+    // Pusat frekuensi 10 band
+    private val targetFreqs = floatArrayOf(60f, 180f, 375f, 550f, 1000f, 2000f, 3500f, 5000f, 7000f, 11000f)
+    private val bandGains = floatArrayOf(1.1f, 1.3f, 1.5f, 1.6f, 1.9f, 2.2f, 2.5f, 2.8f, 3.0f, 3.4f)
 
     private val reusableMono = FloatArray(256)
-    private val reusableNext = FloatArray(5)
+    private val reusableNext = FloatArray(10)
 
     fun analyzePcm(
         buffer: ByteBuffer,
@@ -117,7 +117,7 @@ object AudioFrequencyState {
         val next = reusableNext
         var anyEnergy = false
 
-        for (b in 0 until 5) {
+        for (b in 0 until 10) {
             val mag = goertzelMagnitude(mono, n, targetFreqs[b], sr)
             if (mag > 0.002f) anyEnergy = true
             val scaled = (ln(1f + mag * bandGains[b] * 18f) / 3.4f).coerceIn(0.18f, 1.0f)
@@ -154,7 +154,8 @@ fun MiniEqualizerVisualizer(
     barColor: Color,
     modifier: Modifier = Modifier,
     barWidth: Dp = 2.5.dp,
-    barSpacing: Dp = 2.dp
+    barSpacing: Dp = 2.dp,
+    barCount: Int = 5
 ) {
     val liveBands by AudioFrequencyState.bands.collectAsState()
 
@@ -193,13 +194,16 @@ fun MiniEqualizerVisualizer(
     )
 
     val idleHeights = floatArrayOf(0.24f, 0.38f, 0.50f, 0.34f, 0.22f)
+    // Versi 5 bar memakai band 60, 180, 550 Hz, 2 kHz, dan 7 kHz
+    val bandIndices = if (barCount == 5) intArrayOf(0, 1, 3, 5, 8) else IntArray(barCount) { it }
     val useRealPcm = isPlaying && AudioFrequencyState.hasLiveSignal
 
-    val animatedHeights = (0 until 5).map { idx ->
+    val animatedHeights = (0 until barCount).map { idx ->
         val target = when {
-            !isPlaying -> idleHeights[idx]
-            useRealPcm -> liveBands.getOrElse(idx) { idleHeights[idx] }
-            else -> fallbackPhases[idx].value
+            !isPlaying -> idleHeights[idx % 5]
+            useRealPcm -> liveBands.getOrElse(bandIndices[idx]) { idleHeights[idx % 5] }
+            idx < 5 -> fallbackPhases[idx].value
+            else -> 1.14f - fallbackPhases[(idx * 2) % 5].value
         }
         val heightFraction by animateFloatAsState(
             targetValue = target,

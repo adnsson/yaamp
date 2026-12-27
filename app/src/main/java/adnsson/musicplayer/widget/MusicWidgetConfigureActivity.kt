@@ -1,5 +1,6 @@
 package adnsson.musicplayer.widget
 
+import adnsson.musicplayer.R
 import adnsson.musicplayer.ui.components.widget.WidgetConfigureBottomSheet
 import android.appwidget.AppWidgetManager
 import android.content.Context
@@ -48,8 +49,8 @@ class MusicWidgetConfigureActivity : ComponentActivity() {
         }
         val initialShowArtist = prefs.getBoolean("show_artist_$appWidgetId", true)
 
-        val previewTitle = prefs.getString("title", null) ?: "The Sound of Silence"
-        val previewArtist = prefs.getString("artist", null) ?: "Disturbed"
+        val previewTitle = prefs.getString("title", null) ?: getString(R.string.widget_default_title)
+        val previewArtist = prefs.getString("artist", null) ?: getString(R.string.widget_default_artist)
         val previewArtUri = prefs.getString("art_uri", null)
         val previewIsPlaying = prefs.getBoolean("is_playing", false)
 

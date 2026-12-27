@@ -21,6 +21,7 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.net.Uri
 import android.os.Build
+import android.text.format.DateUtils
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
@@ -29,7 +30,7 @@ import androidx.palette.graphics.Palette
 
 class MusicWidgetProvider : AppWidgetProvider() {
 
-    private data class RemoteThemeColors(
+    internal data class RemoteThemeColors(
         val containerBg: Int,
         val artBg: Int,
         val pillGroupBg: Int,
@@ -51,7 +52,9 @@ class MusicWidgetProvider : AppWidgetProvider() {
             title: String?,
             artist: String?,
             albumArtUri: Uri?,
-            isPlaying: Boolean
+            isPlaying: Boolean,
+            positionMs: Long? = null,
+            durationMs: Long? = null
         ) {
             val prefs = context.getSharedPreferences(PREFS_WIDGET, Context.MODE_PRIVATE)
             prefs.edit()
@@ -59,6 +62,8 @@ class MusicWidgetProvider : AppWidgetProvider() {
                 .putString("artist", artist)
                 .putString("art_uri", albumArtUri?.toString())
                 .putBoolean("is_playing", isPlaying)
+                .apply { positionMs?.let { putLong("position_ms", it) } }
+                .apply { durationMs?.let { putLong("duration_ms", it) } }
                 .apply()
 
             val manager = AppWidgetManager.getInstance(context)
@@ -68,6 +73,30 @@ class MusicWidgetProvider : AppWidgetProvider() {
                     updateSingleWidget(context, manager, id)
                 }
             }
+            MusicCircleWidgetProvider.updateAll(context)
+        }
+
+        /** Hanya memperbarui progress, tanpa mengirim ulang bitmap cover. */
+        fun updateProgress(context: Context, positionMs: Long, durationMs: Long) {
+            val manager = AppWidgetManager.getInstance(context)
+            val ids = manager.getAppWidgetIds(ComponentName(context, MusicWidgetProvider::class.java))
+            if (ids.isEmpty()) return
+            context.getSharedPreferences(PREFS_WIDGET, Context.MODE_PRIVATE).edit()
+                .putLong("position_ms", positionMs)
+                .putLong("duration_ms", durationMs)
+                .apply()
+            val views = RemoteViews(context.packageName, R.layout.widget_music_player)
+            bindProgress(views, positionMs, durationMs)
+            manager.partiallyUpdateAppWidget(ids, views)
+        }
+
+        private fun bindProgress(views: RemoteViews, positionMs: Long, durationMs: Long) {
+            val duration = durationMs.coerceAtLeast(0L)
+            val position = positionMs.coerceIn(0L, duration)
+            val progress = if (duration > 0) (position * 1000 / duration).toInt() else 0
+            views.setProgressBar(R.id.widget_progress, 1000, progress, false)
+            views.setTextViewText(R.id.widget_time_elapsed, DateUtils.formatElapsedTime(position / 1000))
+            views.setTextViewText(R.id.widget_time_total, DateUtils.formatElapsedTime(duration / 1000))
         }
 
         fun updateSingleWidget(
@@ -76,7 +105,7 @@ class MusicWidgetProvider : AppWidgetProvider() {
             appWidgetId: Int
         ) {
             val prefs = context.getSharedPreferences(PREFS_WIDGET, Context.MODE_PRIVATE)
-            val title = prefs.getString("title", null) ?: context.getString(R.string.app_name)
+            val title = prefs.getString("title", null) ?: context.getString(R.string.widget_default_title)
             val artist = prefs.getString("artist", null) ?: context.getString(R.string.widget_default_artist)
             val artUriStr = prefs.getString("art_uri", null)
             val isPlaying = prefs.getBoolean("is_playing", false)
@@ -95,10 +124,11 @@ class MusicWidgetProvider : AppWidgetProvider() {
             )
 
             val bitmap = artUriStr?.let { loadRoundedSampledArt(context, Uri.parse(it)) }
+            bindProgress(views, prefs.getLong("position_ms", 0L), prefs.getLong("duration_ms", 0L))
             if (bitmap != null) {
                 views.setImageViewBitmap(R.id.widget_album_art, bitmap)
             } else {
-                views.setImageViewResource(R.id.widget_album_art, R.drawable.ic_widget_flower_note)
+                views.setImageViewResource(R.id.widget_album_art, R.drawable.widget_default_cover)
             }
 
             val themeColors = resolveThemeColors(context, styleKey, bitmap)
@@ -141,6 +171,18 @@ class MusicWidgetProvider : AppWidgetProvider() {
             )
             views.setInt(R.id.widget_divider_1, "setBackgroundColor", dividerColor)
             views.setInt(R.id.widget_divider_2, "setBackgroundColor", dividerColor)
+            views.setColorStateList(
+                R.id.widget_progress,
+                "setProgressTintList",
+                ColorStateList.valueOf(themeColors.playButtonBg)
+            )
+            views.setColorStateList(
+                R.id.widget_progress,
+                "setProgressBackgroundTintList",
+                ColorStateList.valueOf(dividerColor)
+            )
+            views.setTextColor(R.id.widget_time_elapsed, themeColors.onSurfaceVariant)
+            views.setTextColor(R.id.widget_time_total, themeColors.onSurfaceVariant)
             views.setTextColor(R.id.widget_song_title, themeColors.onSurface)
             views.setTextColor(R.id.widget_song_artist, themeColors.onSurfaceVariant)
 
@@ -168,7 +210,7 @@ class MusicWidgetProvider : AppWidgetProvider() {
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }
 
-        private fun resolveThemeColors(
+        internal fun resolveThemeColors(
             context: Context,
             styleKey: String?,
             bitmap: Bitmap?
@@ -297,7 +339,7 @@ class MusicWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private fun buildWidgetClickIntent(context: Context, widgetAction: String, reqCode: Int): PendingIntent {
+        internal fun buildWidgetClickIntent(context: Context, widgetAction: String, reqCode: Int): PendingIntent {
             val intent = Intent(context, MusicPlaybackService::class.java).apply {
                 action = widgetAction
             }
@@ -309,9 +351,13 @@ class MusicWidgetProvider : AppWidgetProvider() {
             )
         }
 
-        private fun loadRoundedSampledArt(context: Context, uri: Uri): Bitmap? {
+        internal fun loadRoundedSampledArt(context: Context, uri: Uri, radiusFraction: Float = 0.17f): Bitmap? {
             return try {
-                val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
+                val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+                // Sisi terpendek dijaga sekitar 400-800 px agar cover besar tetap tajam
+                opts.inSampleSize = (minOf(opts.outWidth, opts.outHeight) / 400).coerceAtLeast(1)
+                opts.inJustDecodeBounds = false
                 val raw = context.contentResolver.openInputStream(uri)?.use { stream ->
                     BitmapFactory.decodeStream(stream, null, opts)
                 } ?: return null
@@ -326,7 +372,7 @@ class MusicWidgetProvider : AppWidgetProvider() {
                 val canvas = Canvas(output)
                 val paint = Paint(Paint.ANTI_ALIAS_FLAG)
                 val rect = RectF(0f, 0f, size.toFloat(), size.toFloat())
-                val radius = size * 0.17f
+                val radius = size * radiusFraction
 
                 canvas.drawRoundRect(rect, radius, radius, paint)
                 paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
