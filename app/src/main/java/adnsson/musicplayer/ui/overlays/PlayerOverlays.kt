@@ -116,9 +116,9 @@ fun BoxScope.PlayerOverlays(app: AppController, data: AppData) {
     val progress = expandFraction.value.coerceIn(0f, 1f)
     val isMorphingOrExpanded = currentSong != null && (nav.showNowPlaying || isDraggingSheet || progress > 0.001f)
 
-    // Sembunyikan miniplayer di tab Settings, tab Search, modal Settings, EQ, Now Playing/Lyric, dan Dialog pemilih lagu
+    // Sembunyikan miniplayer di tab Settings, modal Settings, EQ, Now Playing/Lyric, dan Dialog pemilih lagu
     val isHiddenRootTab = nav.isOnMainTabs &&
-        (app.pagers.activeRootTab == RootTab.SETTINGS || app.pagers.isSearchActive)
+        app.pagers.activeRootTab == RootTab.SETTINGS
     val isDialogOpen = nav.newPlaylistForSongs != null
 
     val isSelectionSheetActive = LocalSelectionSheetHost.current?.isActive == true
@@ -126,6 +126,7 @@ fun BoxScope.PlayerOverlays(app: AppController, data: AppData) {
     val isMiniPlayerAllowed = !nav.showSettingsModal &&
         !isSelectionSheetActive &&
         !isHiddenRootTab &&
+        (!app.settings.miniPlayerRootOnly || nav.isOnMainTabs) &&
         !nav.showStandaloneEqualizer &&
         !nav.showNowPlaying &&
         !isDialogOpen &&
@@ -385,7 +386,7 @@ private fun NowPlayingHost(
         eqState = playback.eqState,
         coverArtSwipeTrackChange = settings.nowPlayingCoverSwipeTrack,
         miniPlayerSwipeEnabled = settings.miniPlayerSwipeEnabled,
-        hasMiniPlayer = !nav.isMiniPlayerDismissed,
+        hasMiniPlayer = !nav.isMiniPlayerDismissed && !settings.miniPlayerRootOnly,
         isFavorite = song.id in settings.favoriteSongIds,
         onToggleFavorite = { settings.toggleFavoriteSong(song.id) },
         onToggleEqEnabled = { eq.setEnabled(it) },

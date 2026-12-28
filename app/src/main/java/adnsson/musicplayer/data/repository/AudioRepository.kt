@@ -1,5 +1,6 @@
 package adnsson.musicplayer.data.repository
 
+import adnsson.musicplayer.data.audio.YearTagReader
 import adnsson.musicplayer.data.audio.ArtworkPayload
 import adnsson.musicplayer.data.audio.AudioHeaderInspector
 import adnsson.musicplayer.data.audio.SongTagData
@@ -37,6 +38,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
@@ -51,6 +53,8 @@ sealed interface FolderRenameResult {
 }
 
 private val INVALID_FOLDER_NAME_REGEX = Regex("""[\\/:*?"<>|\u0000]""")
+
+private const val YEAR_BATCH_SIZE = 100
 
 class AudioRepository(private val context: Context) {
 
@@ -461,7 +465,7 @@ class AudioRepository(private val context: Context) {
 
         writeExtendedCache(updatedExtendedCache)
 
-        fillMissingYears(songs)
+        applyCachedYears(songs)
 
         songs.sortBy { it.title.lowercase(Locale.ROOT) }
         if (currentVersion != "legacy" && currentVersion != "unknown") {
@@ -470,38 +474,65 @@ class AudioRepository(private val context: Context) {
         songs
     }
 
-    /**
+    /*
      * MediaStore tidak selalu membaca tahun (mis. WAV/AIFF/OGG/Opus/FLAC), jadi tahun yang kosong
-     * dibaca langsung dari tag file. Hasilnya (termasuk "tidak ada tahun") disimpan per path dan
-     * dipakai ulang selama waktu ubah dan ukuran file tidak berubah.
+     * dibaca dari tag file. Hasilnya (termasuk "tidak ada tahun") disimpan per path dan dipakai
+     * ulang selama waktu ubah dan ukuran file tidak berubah.
      */
-    private fun fillMissingYears(songs: MutableList<Song>) {
-        val cache = context.getSharedPreferences("tag_year_cache", Context.MODE_PRIVATE)
-        val editor = cache.edit()
-        val fourDigits = Regex("\\d{4}")
+    private val yearCache by lazy { context.getSharedPreferences("tag_year_cache", Context.MODE_PRIVATE) }
+
+    private fun yearStamp(file: File) = "${file.lastModified()}:${file.length()}:"
+
+    private fun cachedYear(file: File, key: String): Int? {
+        val cached = yearCache.getString(key, null) ?: return null
+        val stamp = yearStamp(file)
+        return if (cached.startsWith(stamp)) cached.substring(stamp.length).toIntOrNull() else null
+    }
+
+    /** Hanya memakai cache, tanpa membaca isi file, supaya scan tidak tertahan. */
+    private fun applyCachedYears(songs: MutableList<Song>) {
         for (i in songs.indices) {
             val song = songs[i]
             if (song.year > 0 || song.filePath.isBlank()) continue
-            val file = File(song.filePath)
-            if (!file.canRead()) continue
-
-            val key = normalizePathKey(song.filePath)
-            val stamp = "${file.lastModified()}:${file.length()}:"
-            val cached = cache.getString(key, null)
-            val year = if (cached != null && cached.startsWith(stamp)) {
-                cached.substring(stamp.length).toIntOrNull() ?: 0
-            } else {
-                // Gagal baca tidak disimpan, supaya dicoba lagi pada scan berikutnya.
-                val data = SongTagReader.read(file) ?: continue
-                val date = data.entries.firstOrNull { it.key == TagKeys.DATE }?.value.orEmpty()
-                val parsed = fourDigits.find(date)?.value?.toInt() ?: 0
-                editor.putString(key, stamp + parsed)
-                parsed
-            }
+            val year = cachedYear(File(song.filePath), normalizePathKey(song.filePath)) ?: continue
             if (year > 0) songs[i] = song.copy(year = year)
         }
-        editor.apply()
     }
+
+    /**
+     * Membaca tahun yang belum ada. [onBatch] menerima hasil (id lagu ke tahun) secara berkala,
+     * dan cache disimpan di tiap batch supaya tidak mengulang bila aplikasi ditutup.
+     */
+    suspend fun readMissingYears(songs: List<Song>, onBatch: suspend (Map<Long, Int>) -> Unit) =
+        withContext(Dispatchers.IO) {
+            val found = HashMap<Long, Int>()
+            var editor = yearCache.edit()
+            var reads = 0
+            for (song in songs) {
+                ensureActive()
+                if (song.year > 0 || song.filePath.isBlank()) continue
+                val file = File(song.filePath)
+                if (!file.canRead()) continue
+                val key = normalizePathKey(song.filePath)
+                var year = cachedYear(file, key)
+                if (year == null) {
+                    // Gagal baca tidak disimpan, supaya dicoba lagi pada scan berikutnya.
+                    year = YearTagReader.read(file) ?: continue
+                    editor.putString(key, yearStamp(file) + year)
+                    reads++
+                }
+                if (year > 0) found[song.id] = year
+                if (reads >= YEAR_BATCH_SIZE) {
+                    editor.apply()
+                    editor = yearCache.edit()
+                    reads = 0
+                    onBatch(HashMap(found))
+                    found.clear()
+                }
+            }
+            editor.apply()
+            if (found.isNotEmpty()) onBatch(found)
+        }
 
     private fun resolveStorageRoots(): List<File> {
         val roots = LinkedHashMap<String, File>()

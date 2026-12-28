@@ -89,6 +89,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    flavorDimensions += "network"
+    productFlavors {
+        create("online") { dimension = "network" }
+        create("offline") { dimension = "network" }
+    }
+
     buildTypes {
         getByName("debug") {
             isDebuggable = true

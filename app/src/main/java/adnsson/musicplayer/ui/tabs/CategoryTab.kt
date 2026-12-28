@@ -123,7 +123,8 @@ fun CategoryTabContent(
                                 start = Dimens.Space16,
                                 end = Dimens.Space16,
                                 top = Dimens.Space6,
-                                bottom = Dimens.Space14
+                                // Saat kosong, samakan tinggi header dengan tab Songs/Artists.
+                                bottom = if (shown.isEmpty()) Dimens.Space6 else Dimens.Space14
                             )
                     ) {
                         MultiIconPillGroup(

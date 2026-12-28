@@ -1,17 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- App and launcher -->
     <string name="app_name">Musik</string>
     <string name="app_name_full">Yet Another Android Music Player : Plug&amp;Play</string>
-
-    <!-- Common buttons and labels -->
     <string name="btn_create">Buat</string>
     <string name="btn_add">Tambah</string>
     <string name="btn_save">Simpan</string>
     <string name="btn_set">Atur</string>
     <string name="btn_delete">Hapus</string>
     <string name="btn_cancel">Batal</string>
-    <string name="btn_refresh">Refresh</string>
     <string name="btn_remove">Hapus</string>
     <string name="more_options_desc">Opsi lainnya</string>
     <string name="press_back_again_to_exit">Tekan kembali sekali lagi untuk keluar</string>
@@ -22,8 +18,6 @@
     <string name="action_done">Selesai</string>
     <string name="action_edit">Edit</string>
     <string name="cd_expand">Perluas</string>
-
-    <!-- Onboarding -->
     <string name="onboarding_welcome_title">Selamat datang</string>
     <string name="onboarding_welcome_subtitle">Mari atur beberapa izin penting dalam hitungan detik agar koleksi musikmu langsung siap diputar.</string>
     <string name="onboarding_start_action">Mulai penyiapan</string>
@@ -55,15 +49,11 @@
     <string name="onboarding_restore_bullet_2">Kamu juga bisa backup atau restore kapan saja di Pengaturan</string>
     <string name="onboarding_restore_done">File backup dipilih</string>
     <string name="onboarding_restore_action">Pilih file backup</string>
-
-    <!-- Library scan -->
     <string name="library_refreshed_message">Pustaka diperbarui</string>
     <string name="toast_need_all_files_access">Aktifkan akses semua file, lalu hapus lagi</string>
     <string name="updating_library_title">Memperbarui pustaka kamu…</string>
     <string name="updating_library_subtitle">Memindai file audio di perangkat</string>
     <string name="updating_library_found_format">%1$d lagu ditemukan sejauh ini…</string>
-
-    <!-- Navigation and library tabs -->
     <string name="tab_home">Beranda</string>
     <string name="tab_songs">Lagu</string>
     <string name="tab_artists">Artis</string>
@@ -82,8 +72,6 @@
     <string name="empty_years_library">Belum ada tahun</string>
     <string name="cd_grid_view">Tampilan grid</string>
     <string name="cd_list_view">Tampilan list</string>
-
-    <!-- Home -->
     <string name="home_no_suggestions">Belum ada saran yang tersedia</string>
     <string name="greeting_morning">Selamat pagi,</string>
     <string name="greeting_afternoon">Selamat siang,</string>
@@ -106,8 +94,6 @@
     <string name="home_no_music">Belum ada musik yang ditemukan</string>
     <string name="home_no_tracks">Tidak ada lagu tersedia</string>
     <string name="pinned_item_count">%1$d item</string>
-
-    <!-- Home shortcuts, history, and last added -->
     <string name="home_qs_history">Riwayat</string>
     <string name="home_qs_no_history">Tidak ada riwayat</string>
     <string name="home_qs_played_format">%1$d diputar</string>
@@ -132,8 +118,6 @@
     <string name="home_qs_listening_stats">Statistik Mendengarkan</string>
     <string name="history_clear_title">Hapus riwayat?</string>
     <string name="history_clear_message">Semua lagu akan dihapus dari riwayat putar. File tidak ikut terhapus.</string>
-
-    <!-- Listening stats and durations -->
     <string name="stats_screen_title">Statistik Mendengarkan</string>
     <string name="stats_total_plays">Total Pemutaran</string>
     <string name="stats_listened_duration_format">%1$s didengarkan</string>
@@ -143,8 +127,6 @@
     <string name="stats_unique_artists">Artis</string>
     <string name="stats_unique_albums">Album</string>
     <string name="stats_audio_formats">Format Audio</string>
-
-    <!-- Mixes -->
     <string name="mix_artist_subtitle">%1$d lagu lokal • %2$d album</string>
     <string name="mix_discover">Mix Penemuan</string>
     <string name="mix_replay">Mix Putar Ulang</string>
@@ -154,8 +136,6 @@
     <string name="mix_era_2000">Mix 2000-an</string>
     <string name="mix_classics">Mix Klasik</string>
     <string name="mix_name_format">Mix %1$s</string>
-
-    <!-- Profile -->
     <string name="profile_edit_title">Edit Profil</string>
     <string name="profile_change_photo_desc">Ubah foto</string>
     <string name="profile_reset_photo">Atur ulang foto</string>
@@ -163,8 +143,6 @@
     <string name="profile_desc">Foto profil</string>
     <string name="profile_change_banner">Ubah banner</string>
     <string name="profile_reset_banner">Atur ulang banner</string>
-
-    <!-- Search and browse -->
     <string name="search_hint">Cari di pustaka…</string>
     <string name="home_search_no_results">Tidak ada hasil untuk \"%1$s\"</string>
     <string name="home_search_section_songs">Lagu</string>
@@ -193,8 +171,6 @@
     <string name="unknown_genre">Genre Tidak Diketahui</string>
     <string name="unknown_year">Tahun Tidak Diketahui</string>
     <string name="collection_search_hint">Cari di daftar ini…</string>
-
-    <!-- Sorting and filtering -->
     <string name="sort_action">Urutkan</string>
     <string name="sort_title">Judul</string>
     <string name="sort_album">Album</string>
@@ -212,8 +188,6 @@
     <string name="filter_apply">Terapkan</string>
     <string name="filter_clear">Hapus</string>
     <string name="empty_filtered_songs">Tidak ada lagu yang cocok dengan filter</string>
-
-    <!-- Time and duration groups -->
     <string name="bucket_today">Hari Ini</string>
     <string name="bucket_yesterday">Kemarin</string>
     <string name="bucket_this_week">Minggu Ini</string>
@@ -226,8 +200,6 @@
     <string name="dur_5_7">5–7 mnt</string>
     <string name="dur_7_10">7–10 mnt</string>
     <string name="dur_10_plus">10+ mnt</string>
-
-    <!-- Counts and list formats -->
     <string name="selected_count_format">%1$d dipilih</string>
     <string name="playlist_songs_duration_format">%1$d Lagu • %2$s</string>
     <string name="songs_count_format">%1$d Lagu</string>
@@ -240,8 +212,6 @@
     <string name="artist_songs_format">%1$s • %2$d Lagu</string>
     <string name="expand_songs_list_desc">Perluas daftar lagu</string>
     <string name="collapse_songs_list_desc">Ciutkan daftar lagu</string>
-
-    <!-- Selection -->
     <string name="select_all_action">Pilih Semua</string>
     <string name="deselect_action">Batal Pilih</string>
     <string name="unselect_all_action">Batal Pilih Semua</string>
@@ -249,8 +219,6 @@
     <string name="selection_tap_hint">Ketuk item untuk memilih</string>
     <string name="locate_current_song_desc">Temukan lagu yang sedang diputar</string>
     <string name="select_action">Pilih</string>
-
-    <!-- Favorites and pinned actions -->
     <string name="pin_to_home_action">Sematkan ke Beranda</string>
     <string name="unpin_from_home_action">Lepas Sematan dari Beranda</string>
     <string name="favorite_action">Favorit</string>
@@ -266,8 +234,6 @@
     <string name="unpin_action">Lepas</string>
     <string name="unfavorite_confirm_title">Hapus dari favorit?</string>
     <string name="unfavorite_confirm_message">%1$d lagu akan dihapus dari favorit.</string>
-
-    <!-- Queue -->
     <string name="play_next_action">Putar Berikutnya</string>
     <string name="add_to_queue_action">Tambahkan ke Antrean</string>
     <string name="toast_playing_next">Diputar berikutnya</string>
@@ -283,15 +249,11 @@
     <string name="remove_from_queue_action">Hapus dari antrean</string>
     <string name="queue_remove_title">Hapus dari antrean?</string>
     <string name="queue_remove_message">Lagu terpilih (%1$d) akan dihapus dari antrean. File tidak ikut terhapus.</string>
-
-    <!-- Sleep timer -->
     <string name="sleep_timer">Timer Tidur</string>
     <string name="sleep_timer_choose">Pilih durasi berhenti otomatis</string>
     <string name="sleep_timer_remaining">Aktif: tersisa %1$s</string>
     <string name="sleep_timer_finish_last_song">Selesaikan lagu terakhir</string>
     <string name="minutes_format">%1$d mnt</string>
-
-    <!-- Player controls -->
     <string name="play_action">Putar</string>
     <string name="play_all_action">Putar Semua</string>
     <string name="shuffle_action">Acak</string>
@@ -304,14 +266,10 @@
     <string name="repeat_desc">Ulangi</string>
     <string name="cd_bit_perfect">USB bit-perfect</string>
     <string name="cd_open_lyrics">Buka lirik</string>
-
-    <!-- Delete from device -->
     <string name="delete_from_device_action">Hapus</string>
     <string name="toast_songs_deleted">%1$d lagu dihapus</string>
     <string name="delete_confirm_title">Hapus dari perangkat?</string>
     <string name="delete_confirm_message">Tindakan ini akan menghapus %1$d file audio secara permanen dari penyimpanan Anda.</string>
-
-    <!-- Playlists -->
     <string name="add_to_playlist_action">Tambahkan ke Playlist</string>
     <string name="add_songs_action">Tambah Lagu</string>
     <string name="new_playlist_action">Baru</string>
@@ -356,8 +314,6 @@
     <string name="playlist_cover_remove">Hapus sampul kustom</string>
     <string name="playlist_cover_pick">Pilih sampul dari galeri</string>
     <string name="remove_from_playlist_action">Hapus dari playlist</string>
-
-    <!-- Folders -->
     <string name="folder_name_label">Nama folder</string>
     <string name="folder_name_invalid_chars">Tidak boleh mengandung \\ / : * ? \" &lt; &gt; | atau berupa . / ..</string>
     <string name="folder_name_exists">Folder dengan nama ini sudah ada</string>
@@ -366,35 +322,12 @@
     <string name="folder_renamed">Folder diubah menjadi \"%1$s\"</string>
     <string name="folder_rename_no_access">Aktifkan akses semua file untuk mengganti nama folder</string>
     <string name="folder_rename_failed">Gagal mengganti nama folder</string>
-
-    <!-- Artist page -->
-    <string name="artist_bio_show_more">Selengkapnya...</string>
-    <string name="artist_bio_source_wikipedia">Wikipedia</string>
     <string name="artist_photo_close">Tutup</string>
     <string name="artist_photo_save">Simpan foto</string>
     <string name="artist_photo_saved">Foto disimpan di Pictures/MusicPlayer</string>
     <string name="artist_photo_save_failed">Gagal menyimpan foto</string>
     <string name="cd_edit_artist_cover">Ubah sampul artis</string>
-
-    <!-- Lyrics -->
     <string name="lyrics_not_found">Lirik tidak ditemukan</string>
-    <string name="lyrics_search_online">Cari lirik online</string>
-    <string name="lyrics_choose_title">Pilih lirik</string>
-    <string name="lyrics_searching">Mencari penyedia lirik…</string>
-    <string name="lyrics_searching_provider">Mencari di %1$s…</string>
-    <string name="lyrics_provider_empty">Lirik tidak ditemukan</string>
-    <string name="lyrics_synced_badge">LRC tersinkron</string>
-    <string name="lyrics_lines_tap_preview">%1$d baris · Ketuk untuk pratinjau</string>
-    <string name="lyrics_lines_count">%1$d baris</string>
-    <string name="lyrics_synced_lines_format">%1$s · %2$d baris</string>
-    <string name="lyrics_timestamp_format">%1$02d:%2$02d</string>
-    <string name="lyrics_saved_to_tag">Lirik disimpan ke tag file</string>
-    <string name="lyrics_save_tag_failed">Gagal menyimpan lirik ke tag</string>
-    <string name="cd_preview_lyrics">Pratinjau lirik</string>
-    <string name="lyrics_copy_to_field">Salin ke kolom</string>
-    <string name="lyrics_added_to_tag">Lirik ditambahkan ke kolom tag</string>
-
-    <!-- Tag editor: fields -->
     <string name="tag_key_comment_desc">Komentar (%1$s)</string>
     <string name="tag_key_url_desc">URL (%1$s)</string>
     <string name="tag_key_title">Judul</string>
@@ -446,8 +379,6 @@
     <string name="tag_key_upc">UPC / Barcode</string>
     <string name="tag_key_releasetype">Tipe rilis</string>
     <string name="tag_key_catalognumber">Nomor katalog</string>
-
-    <!-- Tag editor: covers -->
     <string name="tag_cover_loading">Memuat cover resolusi penuh…</string>
     <string name="tag_cover_unavailable">Cover tidak bisa dimuat</string>
     <string name="tag_cover_download">Unduh cover</string>
@@ -456,21 +387,11 @@
     <string name="tag_cover_close">Tutup</string>
     <string name="tag_cover_info">%1$d × %2$d • %3$s</string>
     <string name="cd_edit_cover">Ubah sampul</string>
-    <string name="tag_cover_images">Gambar sampul</string>
-
-    <!-- Tag editor -->
-    <string name="tag_manual_edit">Ketuk untuk edit manual</string>
-    <string name="tag_manual_edit_hide">Sembunyikan edit manual</string>
     <string name="tag_back">Kembali</string>
-    <string name="tag_match_title">Kecocokan terbaik online</string>
-    <string name="tag_match_searching">Mencari…</string>
-    <string name="tag_match_retry">Coba lagi</string>
     <string name="tag_show_more">Tampilkan lebih</string>
     <string name="tag_show_less">Tampilkan lebih sedikit</string>
     <string name="tag_apply">Terapkan</string>
     <string name="tag_applied">Diterapkan</string>
-    <string name="tag_match_source">Sumber: %1$s</string>
-    <string name="tag_menu_refetch">Cari online lagi</string>
     <string name="tag_menu_revert_all">Kembalikan semua perubahan</string>
     <string name="tag_toast_basic_only">Tag dasar tersimpan. Tag lainnya tidak bisa disimpan untuk format ini (%1$s).</string>
     <string name="tag_note_no_access">Izin akses semua file mati, sehingga tag lainnya tidak bisa ditulis ke file. Ketuk untuk membuka pengaturan dan mengizinkannya.</string>
@@ -492,7 +413,6 @@
     <string name="tag_extra_empty">Tidak ada tag tambahan di file ini.</string>
     <string name="tag_custom_name">Nama tag kustom</string>
     <string name="tag_add">Tambah</string>
-    <string name="tag_not_found_in">Metadata tidak ditemukan di %1$s</string>
     <string name="tag_mixed">Beragam</string>
     <string name="tag_previous">Semula: %1$s</string>
     <string name="tag_read_only">Hanya-baca</string>
@@ -513,10 +433,6 @@
     <string name="tag_rename_artist_title">Artis - Judul</string>
     <string name="tag_rename_title_artist">Judul - Artis</string>
     <string name="tag_rename_failed">%1$d file gagal diganti namanya</string>
-    <string name="tag_matches_found">Hasil yang cocok</string>
-    <string name="tag_online_providers">penyedia online</string>
-
-    <!-- Equalizer -->
     <string name="equalizer_title">Equalizer</string>
     <string name="eq_screen_title">Equalizer</string>
     <string name="eq_locked_status">Tidak tersedia • USB bit-perfect aktif</string>
@@ -535,8 +451,6 @@
     <string name="setting_eq_preset_format">Preset aktif: %1$s (Preamp %2$s dB)</string>
     <string name="setting_eq_open_title">Buka Equalizer</string>
     <string name="setting_eq_open_desc">Sesuaikan pita 31Hz – 16kHz, penguatan preamp, dan preset</string>
-
-    <!-- Audio info and song detail -->
     <string name="detail_title">Info audio</string>
     <string name="info_section_source">File sumber</string>
     <string name="detail_label_quality">Kualitas</string>
@@ -583,8 +497,6 @@
     <string name="detail_track_only">#%1$d</string>
     <string name="detail_label_dsd_output_mode">Mode Output DSD</string>
     <string name="detail_label_current_output">Output Saat Ini</string>
-
-    <!-- Audio output, bit-perfect, and decoder -->
     <string name="signal_bit_perfect_exclusive">Bit-Perfect (USB Eksklusif • Langsung)</string>
     <string name="signal_bit_perfect_direct">Bit-Perfect (Audio USB Langsung)</string>
     <string name="signal_usb_mixer">Keluaran audio USB (Mixer sistem)</string>
@@ -611,8 +523,6 @@
     <string name="setting_dac_volume_desc" formatted="false">Level keluaran USB DAC (bawaan 35%)</string>
     <string name="setting_dac_volume_no_dac">Tersedia saat USB DAC aktif</string>
     <string name="setting_dac_volume_warning">Peringatan: sebelum diset tinggi, kecilkan dulu volume di DAC. Jika DAC tidak punya kontrol volume, berhati-hatilah karena bisa merusak pendengaran atau earphone.</string>
-
-    <!-- Settings: categories -->
     <string name="settings_category_backup">Cadangkan &amp; Pulihkan</string>
     <string name="settings_category_backup_summary">Pilih data untuk dicadangkan, atau pulihkan</string>
     <string name="settings_category_appearance">Tampilan</string>
@@ -622,24 +532,18 @@
     <string name="settings_category_gesture">Gestur</string>
     <string name="settings_category_gesture_summary">Geser pemutar mini &amp; gestur sampul Sedang Diputar</string>
     <string name="settings_title">Pengaturan</string>
-    <string name="settings_category_storage">Akses penyimpanan</string>
-    <string name="settings_category_storage_summary">Akses semua file untuk pemindaian</string>
-
-    <!-- Settings: appearance -->
+    <string name="settings_category_storage">Izin</string>
+    <string name="settings_category_storage_summary">Izin aplikasi dan statusnya</string>
     <string name="setting_cover_theme_title">Tema dari sampul album</string>
     <string name="setting_cover_theme_desc">Warna aplikasi mengikuti sampul lagu yang diputar dan berubah setiap lagu berganti. Nonaktifkan untuk memakai Material You (palet sistem).</string>
     <string name="setting_blur_title">Efek buram</string>
     <string name="setting_blur_desc">Nonaktifkan untuk mematikan semua efek buram dan latar belakang sampul album. Warna tema sistem akan digunakan sebagai gantinya, yang lebih ringan pada perangkat berspesifikasi rendah.</string>
     <string name="setting_app_icon_title">Ikon dan nama aplikasi</string>
     <string name="setting_app_icon_desc">Pilih tampilan aplikasi di layar utama</string>
-
-    <!-- Settings: storage access -->
     <string name="setting_all_files_title">Akses semua file</string>
     <string name="setting_all_files_desc">Diperlukan untuk menemukan file DSF, AIFF, dan APE yang tidak diindeks Android. Ketuk untuk membuka pengaturan sistem.</string>
     <string name="setting_all_files_granted">Diizinkan</string>
     <string name="setting_all_files_not_granted">Belum diizinkan</string>
-
-    <!-- Settings: lyrics screen -->
     <string name="settings_section_lyrics">Layar Lirik</string>
     <string name="setting_lyric_size_title">Ukuran Teks Lirik</string>
     <string name="setting_lyric_align_title">Perataan Teks</string>
@@ -649,16 +553,14 @@
     <string name="setting_lyric_align_right">Kanan</string>
     <string name="setting_lyric_keep_screen_title">Layar selalu menyala</string>
     <string name="setting_lyric_keep_screen_desc">Cegah layar mati saat melihat lirik.</string>
-
-    <!-- Settings: gestures -->
+    <string name="setting_lyric_controls_title">Tombol pemutaran di lirik</string>
+    <string name="setting_lyric_controls_desc">Tampilkan tombol sebelumnya, putar/jeda, dan berikutnya di layar lirik.</string>
     <string name="setting_miniplayer_swipe_title">Gestur Geser Pemutar Mini</string>
     <string name="setting_miniplayer_swipe_desc">Geser ke kiri atau kanan pada pemutar mini untuk melompat ke lagu berikutnya atau sebelumnya</string>
     <string name="setting_cover_swipe_title">Geser Sampul Sedang Diputar</string>
     <string name="setting_cover_swipe_desc">Pilih perilaku gestur geser horizontal pada sampul album Sedang Diputar</string>
     <string name="setting_cover_swipe_lyrics_eq">Lirik &amp; EQ</string>
     <string name="setting_cover_swipe_track">Lagu Berikutnya / Sebelumnya</string>
-
-    <!-- Backup and restore -->
     <string name="settings_backup_restore_title">Cadangkan &amp; Pulihkan</string>
     <string name="settings_backup_restore_desc">Cadangkan data pilihanmu ke file ZIP, atau pulihkan.</string>
     <string name="backup_action">Cadangkan</string>
@@ -681,11 +583,8 @@
     <string name="backup_cat_library">Pustaka</string>
     <string name="backup_cat_library_desc">Playlist dan cover, progres, item disematkan, favorit, jumlah putar, dan riwayat</string>
     <string name="backup_cat_artists">Data artis</string>
-    <string name="backup_cat_artists_desc">Biografi dan foto artis</string>
     <string name="backup_cat_profile">Ruang pengguna</string>
     <string name="backup_cat_profile_desc">Nama, foto profil, dan banner</string>
-
-    <!-- Widget -->
     <string name="widget_default_title">Musik</string>
     <string name="widget_favorite_desc">Favorit</string>
     <string name="widget_circle_label">Musik bulat</string>
@@ -696,4 +595,17 @@
     <string name="widget_save">Simpan widget</string>
     <string name="widget_default_artist">Putar musik</string>
     <string name="widget_style_system">Sistem</string>
+    <string name="playlist_picker_empty">Belum ada playlist. Ketuk Baru untuk membuatnya.</string>
+    <string name="playlist_confirm_add_title">Tambahkan ke playlist?</string>
+    <plurals name="playlist_confirm_add_message">
+        <item quantity="other">Tambahkan %1$d lagu ke “%2$s”?</item>
+    </plurals>
+    <string name="setting_permission_audio_title">Musik dan audio</string>
+    <string name="setting_permission_audio_desc">Diperlukan untuk membaca lagu di perangkat ini.</string>
+    <string name="setting_permission_notification_title">Notifikasi</string>
+    <string name="setting_permission_notification_desc">Menampilkan kontrol pemutaran di notifikasi.</string>
+    <string name="setting_miniplayer_visibility_title">Visibilitas miniplayer</string>
+    <string name="setting_miniplayer_visibility_desc">Pilih di mana miniplayer tampil</string>
+    <string name="setting_miniplayer_visibility_root">Root saja</string>
+    <string name="setting_miniplayer_visibility_all">Semua layar</string>
 </resources>

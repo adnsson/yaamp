@@ -1,6 +1,6 @@
 package adnsson.musicplayer.ui.components.artwork
 
-import adnsson.musicplayer.ui.components.feedback.ExpressiveLoadingIndicator
+import adnsson.musicplayer.ui.components.buttons.TopBarActionButton
 import adnsson.musicplayer.R
 import android.content.ContentValues
 import android.content.Context
@@ -20,11 +20,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,7 +30,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -74,13 +70,14 @@ fun ArtistPhotoViewer(
             decorFitsSystemWindows = false
         )
     ) {
+        FullscreenViewerWindow()
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black)
         ) {
             val backdropModel = previewModel ?: fullModel
-            if (backdropModel != null) {
+            if (backdropModel != null && LocalBlurEnabled.current) {
                 // Background blur dari foto artis
                 AsyncImage(
                     model = backdropModel,
@@ -88,7 +85,7 @@ fun ArtistPhotoViewer(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxSize()
-                        .blur(36.dp)
+                        .appBlur(36.dp)
                 )
 
                 // Scrim gradien agar foto utama & tombol tetap kontras
@@ -165,45 +162,39 @@ fun ArtistPhotoViewer(
                     .statusBarsPadding()
                     .padding(horizontal = 8.dp, vertical = 8.dp)
             ) {
-                val buttonColors = IconButtonDefaults.iconButtonColors(
+                TopBarActionButton(
+                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(R.string.artist_photo_close),
+                    onClick = onDismiss,
                     containerColor = Color.Black.copy(alpha = 0.45f),
-                    contentColor = Color.White
+                    tint = Color.White
                 )
-                IconButton(onClick = onDismiss, colors = buttonColors) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.artist_photo_close)
-                    )
-                }
-                IconButton(
+                TopBarActionButton(
+                    icon = Icons.Rounded.Download,
+                    contentDescription = stringResource(R.string.artist_photo_save),
+                    containerColor = Color.Black.copy(alpha = 0.45f),
+                    tint = Color.White,
                     enabled = !saving && fullModel != null,
-                    colors = buttonColors,
+                    loading = saving,
                     onClick = {
-                        val model = fullModel ?: return@IconButton
-                        scope.launch {
-                            saving = true
-                            val ok = withContext(Dispatchers.IO) {
-                                runCatching { saveArtistPhoto(context, artistName, model) }
-                                    .getOrDefault(false)
+                        val model = fullModel
+                        if (model != null) {
+                            scope.launch {
+                                saving = true
+                                val ok = withContext(Dispatchers.IO) {
+                                    runCatching { saveArtistPhoto(context, artistName, model) }
+                                        .getOrDefault(false)
+                                }
+                                saving = false
+                                Toast.makeText(
+                                    context.applicationContext,
+                                    if (ok) R.string.artist_photo_saved else R.string.artist_photo_save_failed,
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
-                            saving = false
-                            Toast.makeText(
-                                context.applicationContext,
-                                if (ok) R.string.artist_photo_saved else R.string.artist_photo_save_failed,
-                                Toast.LENGTH_SHORT
-                            ).show()
                         }
                     }
-                ) {
-                    if (saving) {
-                        ExpressiveLoadingIndicator(size = 24.dp, color = Color.White)
-                    } else {
-                        Icon(
-                            imageVector = Icons.Rounded.Download,
-                            contentDescription = stringResource(R.string.artist_photo_save)
-                        )
-                    }
-                }
+                )
             }
         }
     }

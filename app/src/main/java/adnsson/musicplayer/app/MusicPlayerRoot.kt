@@ -139,6 +139,11 @@ fun MusicPlayerRoot(
     LaunchedEffect(canReadLibrary, hasAllFilesAccess) {
         if (canReadLibrary) library.reload()
     }
+
+    // Terpisah dari reload supaya library sudah tampil selagi tahun dibaca.
+    LaunchedEffect(library.yearFillRequest) {
+        if (library.yearFillRequest > 0) library.fillMissingYears()
+    }
     
     LaunchedEffect(showInitialLibraryUpdatingOverlay, canReadLibrary) {
         if (!showInitialLibraryUpdatingOverlay) return@LaunchedEffect
@@ -245,14 +250,15 @@ fun MusicPlayerRoot(
     }
 
     val isHiddenRootTab = nav.isOnMainTabs &&
-        (pagers.activeRootTab == RootTab.SETTINGS || pagers.isSearchActive)
+        pagers.activeRootTab == RootTab.SETTINGS
 
     val hasActiveMiniPlayer = playback.currentSong != null &&
         !nav.isMiniPlayerDismissed &&
         !nav.showSettingsModal &&
         !nav.showStandaloneEqualizer &&
         nav.newPlaylistForSongs == null &&
-        !isHiddenRootTab
+        !isHiddenRootTab &&
+        (!settings.miniPlayerRootOnly || nav.isOnMainTabs)
 
     val data = AppData(
         allSongs = allSongs,

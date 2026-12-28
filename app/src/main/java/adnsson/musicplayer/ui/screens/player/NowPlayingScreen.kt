@@ -1,5 +1,7 @@
 package adnsson.musicplayer.ui.screens.player
 
+import androidx.compose.ui.draw.drawBehind
+import adnsson.musicplayer.ui.sheets.QueueSheetState
 import androidx.compose.ui.graphics.graphicsLayer
 import adnsson.musicplayer.R
 import adnsson.musicplayer.data.lyrics.LyricLine
@@ -10,7 +12,6 @@ import adnsson.musicplayer.player.audio.EqPreset
 import adnsson.musicplayer.player.audio.EqualizerUiState
 import adnsson.musicplayer.ui.components.animation.SlideInOverlay
 import adnsson.musicplayer.ui.components.animation.playerSharedBounds
-import adnsson.musicplayer.ui.components.artwork.appBlur
 import adnsson.musicplayer.ui.components.buttons.SpinningIconButton
 import adnsson.musicplayer.ui.components.player.CoupledTransportControls
 import adnsson.musicplayer.ui.components.player.CoverArtCarousel
@@ -29,7 +30,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -136,9 +136,10 @@ fun NowPlayingScreen(
 
     val colors = rememberNowPlayingControlColors(isDarkSurface)
 
-    var showQueueSheet by remember { mutableStateOf(false) }
+    val queueScope = rememberCoroutineScope()
+    val queueSheet = remember { QueueSheetState(queueScope) }
     var isQueueLocked by remember { mutableStateOf(true) }
-    var isQueueCovering by remember { mutableStateOf(false) }
+    var isDetailCovering by remember { mutableStateOf(false) }
     var showLyricsScreen by remember { mutableStateOf(openLyricsInitially) }
     LaunchedEffect(openLyricsInitially) {
         if (openLyricsInitially) {
@@ -156,23 +157,18 @@ fun NowPlayingScreen(
     var showSleepDialog by remember { mutableStateOf(false) }
 
     val hasAnySubOverlay by remember {
-        derivedStateOf { showDetailSheet || showQueueSheet || showLyricsScreen || showEqualizerScreen }
+        derivedStateOf { showDetailSheet || queueSheet.isOpen || showLyricsScreen || showEqualizerScreen }
     }
 
-    BackHandler(enabled = showDetailSheet || showQueueSheet || carouselPageOffset == null) {
+    BackHandler(enabled = showDetailSheet || queueSheet.isOpen || carouselPageOffset == null) {
         when {
             showDetailSheet -> showDetailSheet = false
-            showQueueSheet -> showQueueSheet = false
+            queueSheet.isOpen -> queueSheet.close()
             showLyricsScreen -> showLyricsScreen = false
             showEqualizerScreen -> showEqualizerScreen = false
             carouselPageOffset == null -> onMinimize()
         }
     }
-
-    val queueBlurRadius by animateDpAsState(
-        targetValue = if (showDetailSheet) Dimens.Space24 else 0.dp,
-        label = "queue_bg_blur"
-    )
 
     Box(
         modifier = Modifier
@@ -192,7 +188,7 @@ fun NowPlayingScreen(
                         onInteractiveMinimizeEnd = onInteractiveMinimizeEnd,
                         onOpenEqualizer = { showEqualizerScreen = true },
                         onOpenLyrics = { showLyricsScreen = true },
-                        onOpenQueue = { showQueueSheet = true }
+                        queueSheet = queueSheet
                     )
                 } else {
                     Modifier
@@ -202,15 +198,8 @@ fun NowPlayingScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                // Saat antrean menutup layar, isi di belakangnya tidak perlu digambar atau di-blur.
-                .graphicsLayer { alpha = if (isQueueCovering) 0f else 1f }
-                .then(
-                    if (!isQueueCovering && queueBlurRadius > 0.dp) {
-                        Modifier.appBlur(queueBlurRadius)
-                    } else {
-                        Modifier
-                    }
-                )
+                // Saat antrean atau info audio menutup layar, isi di belakangnya tidak perlu digambar.
+                .graphicsLayer { alpha = if (queueSheet.isCovering || isDetailCovering) 0f else 1f }
         ) {
             NowPlayingBackground(song, surfaceColor, isDarkSurface)
 
@@ -271,7 +260,7 @@ fun NowPlayingScreen(
                     hasSubOverlay = hasAnySubOverlay,
                     onPrev = onPrev,
                     onNext = onNext,
-                    onShowQueue = { showQueueSheet = true },
+                    queueSheet = queueSheet,
                     onInteractiveMinimizeStart = onInteractiveMinimizeStart,
                     onInteractiveMinimizeDelta = onInteractiveMinimizeDelta,
                     onInteractiveMinimizeEnd = onInteractiveMinimizeEnd
@@ -326,7 +315,7 @@ fun NowPlayingScreen(
                 Spacer(modifier = Modifier.weight(1f))
 
                 QueueSlideHint(
-                    onClick = { showQueueSheet = true },
+                    onClick = queueSheet::open,
                     modifier = Modifier.align(Alignment.CenterHorizontally)
                 )
 
@@ -354,7 +343,7 @@ fun NowPlayingScreen(
         }
 
         AnimatedVisibility(
-            visible = showQueueSheet || showDetailSheet,
+            visible = showDetailSheet,
             enter = fadeIn(),
             exit = fadeOut()
         ) {
@@ -362,6 +351,15 @@ fun NowPlayingScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Color.Black.copy(alpha = 0.38f))
+                    .pointerInput(Unit) {}
+            )
+        }
+
+        if (queueSheet.isVisible) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawBehind { drawRect(Color.Black.copy(alpha = 0.42f * queueSheet.progress)) }
                     .pointerInput(Unit) {}
             )
         }
@@ -380,6 +378,9 @@ fun NowPlayingScreen(
                 onSeekMs = onSeekMs,
                 onOpenLyricSettings = onOpenLyricSettings,
                 onClose = requestClose,
+                onPrev = onPrev,
+                onPlayPause = onPlayPause,
+                onNext = onNext,
                 isPlaying = isPlaying
             )
         }
@@ -401,7 +402,7 @@ fun NowPlayingScreen(
         }
 
         NowPlayingQueueSheet(
-            visible = showQueueSheet,
+            state = queueSheet,
             currentSong = song,
             isPlaying = isPlaying,
             hasMiniPlayer = hasMiniPlayer,
@@ -420,10 +421,9 @@ fun NowPlayingScreen(
             onSaveQueueAsPlaylist = onSaveQueueAsPlaylist,
             onClearQueue = {
                 onClearQueue()
-                showQueueSheet = false
+                queueSheet.close()
             },
-            onDismiss = { showQueueSheet = false },
-            onCoverChange = { isQueueCovering = it }
+            onDismiss = queueSheet::close
         )
 
         AudioDetailSheet(
@@ -432,7 +432,8 @@ fun NowPlayingScreen(
             specs = specs,
             bitPerfectStatus = bitPerfectStatus,
             eqState = eqState,
-            onDismiss = { showDetailSheet = false }
+            onDismiss = { showDetailSheet = false },
+            onCoverChange = { isDetailCovering = it }
         )
     }
 

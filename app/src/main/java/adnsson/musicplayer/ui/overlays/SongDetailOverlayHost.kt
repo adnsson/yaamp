@@ -1,5 +1,13 @@
 package adnsson.musicplayer.ui.overlays
 
+import androidx.compose.ui.zIndex
+import androidx.media3.common.Player
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
+import adnsson.musicplayer.ui.components.player.MiniPlayerBar
 import adnsson.musicplayer.model.Song
 import adnsson.musicplayer.state.AppController
 import adnsson.musicplayer.state.AppData
@@ -36,45 +44,58 @@ internal fun SongDetailOverlay(app: AppController, data: AppData) {
         }
     ) {
         if (song != null) {
-            SongDetailScreen(
-                song = song,
-                repository = app.repository,
-                isFavorite = song.id in settings.favoriteSongIds,
-                hasMiniPlayer = data.hasMiniPlayer && !nav.showNowPlaying,
-                onBack = {
-                    songForPlaylistPicker = null
-                    nav.selectedSongDetail = null
-                },
-                onPlay = {
-                    actions.play(listOf(song), 0)
-                },
-                onToggleFavorite = {
-                    settings.toggleFavoriteSong(song.id)
-                },
-                onOpenArtist = { artistName ->
-                    artistGroupByName(data.allSongs, artistName)?.let {
-                        nav.showNowPlaying = false
-                        nav.selectedAlbum = null
-                        nav.selectedArtist = it
+            Box(modifier = Modifier.fillMaxSize()) {
+                SongDetailScreen(
+                    song = song,
+                    repository = app.repository,
+                    isFavorite = song.id in settings.favoriteSongIds,
+                    hasMiniPlayer = data.hasMiniPlayer,
+                    onBack = {
+                        songForPlaylistPicker = null
                         nav.selectedSongDetail = null
-                    }
-                },
-                onPlayNext = {
-                    actions.playNext(listOf(song))
-                },
-                onAddToQueue = {
-                    actions.addToQueue(listOf(song))
-                },
-                onAddToPlaylist = {
-                    songForPlaylistPicker = song
-                },
-                onDeleteSong = {
-                    actions.deleteSongsFromDevice(listOf(song))
-                    songForPlaylistPicker = null
-                    nav.selectedSongDetail = null
-                },
-                onTagsSaved = actions.onTagsSaved
-            )
+                    },
+                    onPlay = {
+                        actions.play(listOf(song), 0)
+                    },
+                    onToggleFavorite = {
+                        settings.toggleFavoriteSong(song.id)
+                    },
+                    onOpenArtist = { artistName ->
+                        artistGroupByName(data.allSongs, artistName)?.let {
+                            nav.showNowPlaying = false
+                            nav.selectedAlbum = null
+                            nav.selectedArtist = it
+                            nav.selectedSongDetail = null
+                        }
+                    },
+                    onPlayNext = {
+                        actions.playNext(listOf(song))
+                    },
+                    onAddToQueue = {
+                        actions.addToQueue(listOf(song))
+                    },
+                    onAddToPlaylist = {
+                        songForPlaylistPicker = song
+                    },
+                    onDeleteSong = {
+                        actions.deleteSongsFromDevice(listOf(song))
+                        songForPlaylistPicker = null
+                        nav.selectedSongDetail = null
+                    },
+                    onTagsSaved = actions.onTagsSaved
+                )
+                if (data.hasMiniPlayer) {
+                    SongDetailMiniPlayer(
+                        app = app,
+                        data = data,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            // Di atas tag editor (SlideInOverlay memakai zIndex 20), sama seperti dari album.
+                            .zIndex(21f)
+                            .navigationBarsPadding()
+                    )
+                }
+            }
         }
     }
 
@@ -92,6 +113,41 @@ internal fun SongDetailOverlay(app: AppController, data: AppData) {
     actions.createPlaylistAndAdd(name, listOf(targetSong))
     songForPlaylistPicker = null
 }
+        )
+    }
+}
+
+@Composable
+private fun SongDetailMiniPlayer(app: AppController, data: AppData, modifier: Modifier) {
+    val nav = app.nav
+    val player = app.player
+    val playback = data.playback
+    val currentSong = playback.currentSong ?: return
+
+    val queue = playback.queue
+    val index = queue.indexOfFirst { it.id == currentSong.id }
+    val wrap = playback.repeatMode == Player.REPEAT_MODE_ALL && queue.size > 1
+    val previousSong = if (index < 0) null else queue.getOrNull(index - 1) ?: queue.lastOrNull().takeIf { wrap }
+    val nextSong = if (index < 0) null else queue.getOrNull(index + 1) ?: queue.firstOrNull().takeIf { wrap }
+
+    Box(modifier = modifier) {
+        MiniPlayerBar(
+            song = currentSong,
+            isDismissed = nav.isMiniPlayerDismissed,
+            isPlaying = playback.isPlaying,
+            onPrev = { player.previous() },
+            onPlayPause = { player.togglePlayPause() },
+            onNext = { player.next() },
+            onExpandNowPlaying = {
+                nav.isMiniPlayerDismissed = false
+                nav.selectedSongDetail = null
+                nav.showNowPlaying = true
+            },
+            onDismiss = { nav.isMiniPlayerDismissed = true },
+            isFullRounded = true,
+            swipeTrackChangeEnabled = app.settings.miniPlayerSwipeEnabled,
+            previousSong = previousSong,
+            nextSong = nextSong
         )
     }
 }

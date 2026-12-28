@@ -1,11 +1,12 @@
 package adnsson.musicplayer.ui.components.player
 
-import androidx.compose.runtime.saveable.rememberSaveable
+import adnsson.musicplayer.ui.sheets.QueueSheetState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
+import adnsson.musicplayer.data.prefs.rememberPersistedBoolean
 import adnsson.musicplayer.model.Song
 import adnsson.musicplayer.ui.components.animation.playerSharedElement
 import adnsson.musicplayer.ui.components.artwork.PreloadCover
@@ -54,13 +55,13 @@ internal fun CoverArtCarousel(
     hasSubOverlay: Boolean,
     onPrev: () -> Unit,
     onNext: () -> Unit,
-    onShowQueue: () -> Unit,
+    queueSheet: QueueSheetState,
     onInteractiveMinimizeStart: () -> Unit,
     onInteractiveMinimizeDelta: (Float, Float) -> Unit,
     onInteractiveMinimizeEnd: (Float) -> Unit
 ) {
     val density = LocalDensity.current
-    var showVisualizer by rememberSaveable { mutableStateOf(false) }
+    var showVisualizer by rememberPersistedBoolean("now_playing_visualizer", false)
     val carouselGapPx = remember(density) { with(density) { Dimens.Space14.toPx() } }
     val coverScope = rememberCoroutineScope()
     val coverDragOffsetX = remember(song.id) { Animatable(0f) }
@@ -69,7 +70,6 @@ internal fun CoverArtCarousel(
     val latestNextSong by rememberUpdatedState(nextSong)
     val latestOnPrev by rememberUpdatedState(onPrev)
     val latestOnNext by rememberUpdatedState(onNext)
-    val latestOnShowQueue by rememberUpdatedState(onShowQueue)
     val latestOnMinimizeStart by rememberUpdatedState(onInteractiveMinimizeStart)
     val latestOnMinimizeDelta by rememberUpdatedState(onInteractiveMinimizeDelta)
     val latestOnMinimizeEnd by rememberUpdatedState(onInteractiveMinimizeEnd)
@@ -89,6 +89,7 @@ internal fun CoverArtCarousel(
                         var cDragY = 0f
                         var cAxis: Int? = null
                         var isCoverMinimizing = false
+                        var isQueueDragging = false
                         var lastCoverEventTimeMs = 0L
                         var lastCoverVelocityY = 0f
 
@@ -98,6 +99,7 @@ internal fun CoverArtCarousel(
                                 cDragY = 0f
                                 cAxis = null
                                 isCoverMinimizing = false
+                                isQueueDragging = false
                                 lastCoverEventTimeMs = 0L
                                 lastCoverVelocityY = 0f
                             },
@@ -119,6 +121,9 @@ internal fun CoverArtCarousel(
                                     if (cAxis == 2 && cDragY > 0f) {
                                         isCoverMinimizing = true
                                         latestOnMinimizeStart()
+                                    } else if (cAxis == 2) {
+                                        isQueueDragging = true
+                                        queueSheet.startDrag()
                                     }
                                 }
 
@@ -143,6 +148,8 @@ internal fun CoverArtCarousel(
                                     2 -> {
                                         if (isCoverMinimizing) {
                                             latestOnMinimizeDelta(dragAmount.x, dragAmount.y)
+                                        } else if (isQueueDragging) {
+                                            queueSheet.dragBy(dragAmount.y)
                                         }
                                     }
                                 }
@@ -186,16 +193,18 @@ internal fun CoverArtCarousel(
                                             }
                                         }
                                     }
-                                } else if (cAxis == 2 && cDragY < -threshold) {
-                                    latestOnShowQueue()
+                                } else if (isQueueDragging) {
+                                    queueSheet.endDrag(lastCoverVelocityY)
                                 }
                                 cAxis = null
                                 isCoverMinimizing = false
+                                isQueueDragging = false
                             },
                             onDragCancel = {
                                 if (isCoverMinimizing) {
                                     latestOnMinimizeEnd(0f)
                                 }
+                                if (isQueueDragging) queueSheet.cancelDrag()
                                 coverScope.launch {
                                     coverDragOffsetX.animateTo(
                                         targetValue = 0f,
@@ -204,6 +213,7 @@ internal fun CoverArtCarousel(
                                 }
                                 cAxis = null
                                 isCoverMinimizing = false
+                                isQueueDragging = false
                             }
                         )
                     }

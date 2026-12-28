@@ -29,6 +29,9 @@ class AppSettings(private val context: Context, val prefs: SharedPreferences, de
         private set
     var coverArtThemeEnabled by mutableStateOf(prefs.getBoolean(PrefKeys.COVER_ART_THEME, false))
         private set
+    var miniPlayerRootOnly by mutableStateOf(prefs.getBoolean(PrefKeys.MINI_PLAYER_ROOT_ONLY, false))
+        private set
+
     var miniPlayerSwipeEnabled by mutableStateOf(prefs.getBoolean(PrefKeys.MINI_PLAYER_SWIPE, true))
         private set
     var nowPlayingCoverSwipeTrack by mutableStateOf(prefs.getBoolean(PrefKeys.COVER_SWIPE_TRACK, true))
@@ -119,6 +122,11 @@ class AppSettings(private val context: Context, val prefs: SharedPreferences, de
         putBoolean(SLEEP_FINISH_LAST_SONG_KEY, enabled)
     }
 
+    fun updateMiniPlayerRootOnly(rootOnly: Boolean) {
+        miniPlayerRootOnly = rootOnly
+        putBoolean(PrefKeys.MINI_PLAYER_ROOT_ONLY, rootOnly)
+    }
+
     fun updateMiniPlayerSwipe(enabled: Boolean) {
         miniPlayerSwipeEnabled = enabled
         putBoolean(PrefKeys.MINI_PLAYER_SWIPE, enabled)
@@ -140,6 +148,7 @@ class AppSettings(private val context: Context, val prefs: SharedPreferences, de
             .putFloat(PrefKeys.LYRIC_FONT_SIZE, updated.fontSizeSp)
             .putInt(PrefKeys.LYRIC_ALIGN, updated.alignment.ordinal)
             .putBoolean(PrefKeys.LYRIC_KEEP_SCREEN_ON, updated.keepScreenOn)
+            .putBoolean(PrefKeys.LYRIC_SHOW_CONTROLS, updated.showPlaybackControls)
             .apply()
     }
 
@@ -195,8 +204,10 @@ class AppSettings(private val context: Context, val prefs: SharedPreferences, de
         pinnedHomeKeys: Set<String>?,
         favoriteSongIds: Set<Long>?,
         coverArtThemeEnabled: Boolean? = null,
-        sleepFinishLastSong: Boolean? = null
+        sleepFinishLastSong: Boolean? = null,
+        miniPlayerRootOnly: Boolean? = null
     ) {
+        miniPlayerRootOnly?.let { updateMiniPlayerRootOnly(it) }
         val editor = prefs.edit()
 
         if (userName != null) {
@@ -244,6 +255,7 @@ class AppSettings(private val context: Context, val prefs: SharedPreferences, de
             editor.putFloat(PrefKeys.LYRIC_FONT_SIZE, lyricSettings.fontSizeSp)
             editor.putInt(PrefKeys.LYRIC_ALIGN, lyricSettings.alignment.ordinal)
             editor.putBoolean(PrefKeys.LYRIC_KEEP_SCREEN_ON, lyricSettings.keepScreenOn)
+            editor.putBoolean(PrefKeys.LYRIC_SHOW_CONTROLS, lyricSettings.showPlaybackControls)
         }
 
         if (pinnedHomeKeys != null) {
@@ -274,7 +286,8 @@ class AppSettings(private val context: Context, val prefs: SharedPreferences, de
         alignment = LyricAlignment.entries.getOrElse(
             prefs.getInt(PrefKeys.LYRIC_ALIGN, LyricAlignment.CENTER.ordinal)
         ) { LyricAlignment.CENTER },
-        keepScreenOn = prefs.getBoolean(PrefKeys.LYRIC_KEEP_SCREEN_ON, true)
+        keepScreenOn = prefs.getBoolean(PrefKeys.LYRIC_KEEP_SCREEN_ON, true),
+        showPlaybackControls = prefs.getBoolean(PrefKeys.LYRIC_SHOW_CONTROLS, true)
     )
 
     private fun Set<HomeSectionType>.encode() = joinToString(",") { it.name }

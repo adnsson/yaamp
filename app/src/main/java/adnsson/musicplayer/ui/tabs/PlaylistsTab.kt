@@ -281,7 +281,8 @@ fun PlaylistsTabContent(
                             onToggleViewMode = onToggleViewMode,
                             onSelectSort = onSelectSortOption
                         )
-                        if (!isGridView) {
+                        // Tanpa daftar, jarak ini hanya menggeser empty state ke bawah.
+                        if (!isGridView && filteredPlaylists.isNotEmpty()) {
                             Spacer(modifier = Modifier.height(Dimens.Space12))
                         }
                     }
@@ -298,7 +299,8 @@ fun PlaylistsTabContent(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 // Grid menambah jarak 14dp di bawah header; samakan dengan tab Songs/Artists.
-                                .offset(y = if (isGridView) (-8).dp else 6.dp)
+                                // Saat search terbuka, kompensasi jarak tambahan di bawah kolom search.
+                                .offset(y = (if (isGridView) (-8).dp else 6.dp) - (if (isFilterOpen) 8.dp else 0.dp))
                                 .height(emptyStateHeight)
                         ) {
                             ScallopEmptyStateBadge(

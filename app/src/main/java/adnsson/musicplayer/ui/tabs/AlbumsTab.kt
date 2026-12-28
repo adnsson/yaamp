@@ -353,7 +353,8 @@ fun AlbumsTabContent(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     // Grid menambah jarak 14dp di bawah header; samakan dengan tab Songs/Artists.
-                                    .offset(y = if (isGridView) (-8).dp else 6.dp)
+                                    // Saat search terbuka, kompensasi jarak tambahan di bawah kolom search.
+                                .offset(y = (if (isGridView) (-8).dp else 6.dp) - (if (isFilterOpen) 8.dp else 0.dp))
                                     .height(emptyStateHeight)
                             ) {
                                 ScallopEmptyStateBadge(

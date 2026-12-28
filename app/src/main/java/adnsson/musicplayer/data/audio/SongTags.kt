@@ -378,7 +378,7 @@ private fun decodeFrame(
     return decodeFramePayload(id, data)
 }
 
-private fun parseId3Frames(version: Int, flags: Int, bodyIn: ByteArray): List<Id3FrameInfo> {
+internal fun parseId3Frames(version: Int, flags: Int, bodyIn: ByteArray): List<Id3FrameInfo> {
     var body = bodyIn
     if (version == 3 && (flags and 0x80) != 0) body = removeUnsync(body)
     val tagUnsync = version == 4 && (flags and 0x80) != 0

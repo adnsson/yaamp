@@ -1,7 +1,7 @@
 package adnsson.musicplayer.ui.components.artwork
 
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.IconButtonDefaults
+import adnsson.musicplayer.ui.components.buttons.TopBarActionButton
 import adnsson.musicplayer.R
 import adnsson.musicplayer.data.artwork.FullCover
 import adnsson.musicplayer.ui.components.feedback.ExpressiveLoadingIndicator
@@ -19,10 +19,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -62,6 +59,7 @@ fun CoverViewerDialog(
             decorFitsSystemWindows = false
         )
     ) {
+        FullscreenViewerWindow()
         var scale by remember { mutableFloatStateOf(1f) }
         var offset by remember { mutableStateOf(Offset.Zero) }
         Box(
@@ -72,30 +70,32 @@ fun CoverViewerDialog(
             if (cover != null) {
                 val image = remember(cover) { cover.bitmap.asImageBitmap() }
 
-                // Background blur dari cover art
-                Image(
-                    bitmap = image,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .blur(36.dp)
-                )
+                // Background blur dari cover art; mati = latar hitam polos
+                if (LocalBlurEnabled.current) {
+                    Image(
+                        bitmap = image,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .appBlur(36.dp)
+                    )
 
-                // Scrim gradien agar cover utama & teks tetap kontras
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.Black.copy(alpha = 0.55f),
-                                    Color.Black.copy(alpha = 0.35f),
-                                    Color.Black.copy(alpha = 0.55f)
+                    // Scrim gradien agar cover utama & teks tetap kontras
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.Black.copy(alpha = 0.55f),
+                                        Color.Black.copy(alpha = 0.35f),
+                                        Color.Black.copy(alpha = 0.55f)
+                                    )
                                 )
                             )
-                        )
-                )
+                    )
+                }
 
                 // Cover art utama (bisa di-zoom & digeser)
                 Image(
@@ -144,13 +144,6 @@ fun CoverViewerDialog(
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
-
-            val buttonColors = IconButtonDefaults.iconButtonColors(
-                containerColor = Color.Black.copy(alpha = 0.45f),
-                contentColor = Color.White,
-                disabledContainerColor = Color.Black.copy(alpha = 0.45f),
-                disabledContentColor = Color.White.copy(alpha = 0.4f)
-            )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -160,12 +153,13 @@ fun CoverViewerDialog(
                     .statusBarsPadding()
                     .padding(horizontal = 8.dp, vertical = 8.dp)
             ) {
-                IconButton(onClick = onDismiss, colors = buttonColors) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.tag_cover_close)
-                    )
-                }
+                TopBarActionButton(
+                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(R.string.tag_cover_close),
+                    onClick = onDismiss,
+                    containerColor = Color.Black.copy(alpha = 0.45f),
+                    tint = Color.White
+                )
                 if (cover != null) {
                     Text(
                         text = stringResource(
@@ -181,12 +175,14 @@ fun CoverViewerDialog(
                             .padding(horizontal = 12.dp, vertical = 6.dp)
                     )
                 }
-                IconButton(onClick = onDownload, enabled = cover != null, colors = buttonColors) {
-                    Icon(
-                        imageVector = Icons.Rounded.Download,
-                        contentDescription = stringResource(R.string.tag_cover_download)
-                    )
-                }
+                TopBarActionButton(
+                    icon = Icons.Rounded.Download,
+                    contentDescription = stringResource(R.string.tag_cover_download),
+                    onClick = onDownload,
+                    containerColor = Color.Black.copy(alpha = 0.45f),
+                    tint = Color.White,
+                    enabled = cover != null
+                )
             }
         }
     }

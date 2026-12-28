@@ -1,5 +1,8 @@
 package adnsson.musicplayer.ui.overlays
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.material.icons.rounded.ContentCopy
 import adnsson.musicplayer.R
@@ -386,6 +389,17 @@ private fun TagEditorContent(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
+                // Warna panel diteruskan sampai bawah layar walau isinya pendek.
+                .drawBehind {
+                    val layout = listState.layoutInfo
+                    val last = layout.visibleItemsInfo.lastOrNull()
+                    if (last?.key == "form_bottom") {
+                        val top = (last.offset + last.size - layout.viewportStartOffset).toFloat()
+                        if (top < size.height) {
+                            drawRect(formColor, Offset(0f, top), Size(size.width, size.height - top))
+                        }
+                    }
+                }
         ) {
             item(key = "hero") {
                 TagHeroHeader(

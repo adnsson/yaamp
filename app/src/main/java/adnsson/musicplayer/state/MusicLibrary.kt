@@ -77,6 +77,21 @@ class MusicLibrary(private val repository: AudioRepository) {
     private val reloadMutex = Mutex()
     private var lastStamp: String? = null
 
+    /** Naik setiap kali daftar lagu dimuat, sebagai pemicu pengisian tahun di background. */
+    var yearFillRequest: Int by mutableStateOf(0)
+        private set
+
+    suspend fun fillMissingYears() {
+        repository.readMissingYears(allSongs) { years ->
+            reloadMutex.withLock {
+                allSongs = allSongs.map { song ->
+                    val year = years[song.id]
+                    if (year != null && song.year <= 0) song.copy(year = year) else song
+                }
+            }
+        }
+    }
+
     /**
      * Tag hasil edit yang dibaca langsung dari file. Dipakai di atas data MediaStore sampai MediaStore
      * selesai memindai dan nilainya sama, sehingga daftar tidak "kembali" ke data lama di sela-selanya.
@@ -139,6 +154,7 @@ class MusicLibrary(private val repository: AudioRepository) {
                 if (isCurrent) {
                     lastStamp = stamp
                     hasLoaded = true
+                    yearFillRequest++
                     return@withLock
                 }
             }
@@ -153,6 +169,7 @@ class MusicLibrary(private val repository: AudioRepository) {
             withContext(Dispatchers.Default) { ArtworkResolver.updateIndex(songs) }
         }
         hasLoaded = true
+        yearFillRequest++
     }
 
     suspend fun onTagsSaved(editedSongs: List<Song>) {

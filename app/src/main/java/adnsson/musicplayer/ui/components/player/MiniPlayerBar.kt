@@ -1,5 +1,6 @@
 package adnsson.musicplayer.ui.components.player
 
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import adnsson.musicplayer.ui.components.buttons.IconTooltipWrapper
 import adnsson.musicplayer.R
 import adnsson.musicplayer.model.Song
@@ -33,7 +34,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import kotlin.math.abs
@@ -334,7 +334,7 @@ fun MiniPlayerBar(
 }
 
 @Composable
-private fun CoupledMiniTransportControls(
+internal fun CoupledMiniTransportControls(
     isPlaying: Boolean,
     containerColor: Color,
     iconTint: Color,
@@ -347,61 +347,17 @@ private fun CoupledMiniTransportControls(
     val prevInteraction = remember { MutableInteractionSource() }
     val playInteraction = remember { MutableInteractionSource() }
     val nextInteraction = remember { MutableInteractionSource() }
-    val prevPressed by prevInteraction.collectIsPressedAsState()
     val playPressed by playInteraction.collectIsPressedAsState()
-    val nextPressed by nextInteraction.collectIsPressedAsState()
 
-    // 0 = netral, 1 = prev, 2 = play/pause, 3 = next
-    var activePulse by remember { mutableIntStateOf(0) }
-    val triggerPulse: (Int, () -> Unit) -> Unit = { id, action ->
-        action()
-        scope.launch {
-            activePulse = id
-            delay(140L)
-            if (activePulse == id) activePulse = 0
-        }
-    }
+    var playPulse by remember { mutableIntStateOf(0) }
 
-    val activeId = when {
-        prevPressed || activePulse == 1 -> 1
-        playPressed || activePulse == 2 -> 2
-        nextPressed || activePulse == 3 -> 3
-        else -> 0
-    }
-
-    val widthSpec = spring<Dp>(
-        dampingRatio = 0.62f,
-        stiffness = 420f
-    )
-    val prevWidth by animateDpAsState(
-        targetValue = when (activeId) {
-            1 -> 46.dp
-            2, 3 -> 31.dp
-            else -> 36.dp
-        },
-        animationSpec = widthSpec,
-        label = "mini_prev_width"
-    )
-    val playWidth by animateDpAsState(
-        targetValue = when (activeId) {
-            2 -> 52.dp
-            1, 3 -> 37.dp
-            else -> 42.dp
-        },
-        animationSpec = widthSpec,
-        label = "mini_play_width"
-    )
-    val nextWidth by animateDpAsState(
-        targetValue = when (activeId) {
-            3 -> 46.dp
-            1, 2 -> 31.dp
-            else -> 36.dp
-        },
-        animationSpec = widthSpec,
-        label = "mini_next_width"
-    )
+    // Lebar tombol tetap: pada ukuran sekecil ini tombol yang saling mendorong terlihat gemetar,
+    // jadi umpan balik tekan hanya berupa perubahan bentuk tombol play dan ripple.
+    val prevWidth = 36.dp
+    val playWidth = 42.dp
+    val nextWidth = 36.dp
     val playCorner by animateDpAsState(
-        targetValue = if (activeId == 2) 14.dp else 21.dp,
+        targetValue = if (playPressed || playPulse > 0) 14.dp else 21.dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMedium
@@ -415,7 +371,10 @@ private fun CoupledMiniTransportControls(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = Dimens.Space6, vertical = Dimens.Space4)
+            // Lebar dikunci agar pill tidak ikut bergeser 1-2 px akibat pembulatan animasi.
+            modifier = Modifier
+                .width(MINI_TRANSPORT_WIDTH)
+                .padding(horizontal = Dimens.Space6, vertical = Dimens.Space4)
         ) {
             IconTooltipWrapper(tooltipText = stringResource(R.string.prev_desc)) {
                 Box(
@@ -427,7 +386,7 @@ private fun CoupledMiniTransportControls(
                         .clickable(
                             interactionSource = prevInteraction,
                             indication = ripple(),
-                            onClick = { triggerPulse(1, onPrev) }
+                            onClick = onPrev
                         )
                 ) {
                     Icon(
@@ -445,19 +404,30 @@ private fun CoupledMiniTransportControls(
                 color = dividerColor
             )
             IconTooltipWrapper(tooltipText = stringResource(R.string.play_pause_desc)) {
-                FilledIconButton(
-                    onClick = { triggerPulse(2, onPlayPause) },
-                    interactionSource = playInteraction,
-                    shape = RoundedCornerShape(playCorner),
-                    modifier = Modifier
-                        .width(playWidth)
-                        .height(42.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = stringResource(R.string.play_pause_desc),
-                        modifier = Modifier.size(23.dp)
-                    )
+                // Tombol lebih kecil dari 48dp: matikan ukuran sentuh minimum selama animasi
+                // lebar, supaya posisinya tidak bergeser saat melewati batas tersebut.
+                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                    FilledIconButton(
+                        onClick = {
+                            onPlayPause()
+                            scope.launch {
+                                playPulse++
+                                delay(140L)
+                                playPulse--
+                            }
+                        },
+                        interactionSource = playInteraction,
+                        shape = RoundedCornerShape(playCorner),
+                        modifier = Modifier
+                            .width(playWidth)
+                            .height(42.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            contentDescription = stringResource(R.string.play_pause_desc),
+                            modifier = Modifier.size(23.dp)
+                        )
+                    }
                 }
             }
             VerticalDivider(
@@ -476,7 +446,7 @@ private fun CoupledMiniTransportControls(
                         .clickable(
                             interactionSource = nextInteraction,
                             indication = ripple(),
-                            onClick = { triggerPulse(3, onNext) }
+                            onClick = onNext
                         )
                 ) {
                     Icon(
@@ -490,6 +460,9 @@ private fun CoupledMiniTransportControls(
         }
     }
 }
+
+// padding 2 x 6 + tombol 114 + 2 pembatas @7
+private val MINI_TRANSPORT_WIDTH = 140.dp
 
 private const val PEEK_START_FRACTION = 0.7f
 private const val PEEK_APPROACH_EXPONENT = 3f

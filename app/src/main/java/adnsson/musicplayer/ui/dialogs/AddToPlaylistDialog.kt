@@ -1,5 +1,6 @@
 package adnsson.musicplayer.ui.dialogs
 
+import adnsson.musicplayer.ui.components.dialog.ConfirmAddToPlaylistStep
 import adnsson.musicplayer.model.PlaylistEntity
 import adnsson.musicplayer.model.Song
 import adnsson.musicplayer.ui.components.dialog.CreateNewPlaylistStep
@@ -55,6 +56,7 @@ fun AddToPlaylistDialog(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var isCreatingNew by remember { mutableStateOf(false) }
     var pendingBack by remember { mutableStateOf(false) }
+    var confirmPlaylist by remember { mutableStateOf<PlaylistEntity?>(null) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -96,6 +98,10 @@ fun AddToPlaylistDialog(
             }
         }
 
+        BackHandler(enabled = confirmPlaylist != null) {
+            confirmPlaylist = null
+        }
+
         BackHandler(enabled = isCreatingNew) {
             navigateBackToList()
         }
@@ -106,7 +112,7 @@ fun AddToPlaylistDialog(
                 .navigationBarsPadding()
         ) {
             AnimatedContent(
-                targetState = isCreatingNew,
+                targetState = isCreatingNew to confirmPlaylist,
                 transitionSpec = {
                     (fadeIn(animationSpec = tween(200, easing = FastOutSlowInEasing)) togetherWith
                         fadeOut(animationSpec = tween(140, easing = FastOutSlowInEasing)))
@@ -117,8 +123,18 @@ fun AddToPlaylistDialog(
                         )
                 },
                 label = "AddToPlaylistStep"
-            ) { creating ->
-                if (creating) {
+            ) { (creating, target) ->
+                if (target != null) {
+                    ConfirmAddToPlaylistStep(
+                        playlistName = target.name,
+                        songCount = songs.size,
+                        onBack = { confirmPlaylist = null },
+                        onConfirm = {
+                            onSelectPlaylist(target.id)
+                            onDismiss()
+                        }
+                    )
+                } else if (creating) {
                     CreateNewPlaylistStep(
                         playlists = playlists,
                         onBack = { navigateBackToList() },
@@ -136,8 +152,7 @@ fun AddToPlaylistDialog(
                         allSongsMap = allSongsMap,
                         onClickNewPlaylist = { isCreatingNew = true },
                         onSelectPlaylist = { playlistId ->
-                            onSelectPlaylist(playlistId)
-                            onDismiss()
+                            confirmPlaylist = playlists.firstOrNull { it.id == playlistId }
                         },
                         onDismiss = onDismiss
                     )

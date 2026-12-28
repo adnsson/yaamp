@@ -1,5 +1,6 @@
 package adnsson.musicplayer.ui.components.player
 
+import adnsson.musicplayer.ui.sheets.QueueSheetState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.spring
@@ -22,12 +23,13 @@ internal fun Modifier.nowPlayingDragGestures(
     onInteractiveMinimizeEnd: (Float) -> Unit,
     onOpenEqualizer: () -> Unit,
     onOpenLyrics: () -> Unit,
-    onOpenQueue: () -> Unit
+    queueSheet: QueueSheetState
 ): Modifier = pointerInput(songKey, carouselPageOffset, carouselStepPx) {
     var totalDragX = 0f
     var totalDragY = 0f
     var dragAxis: Int? = null
     var isMinimizingDrag = false
+    var isQueueDrag = false
     var lastEventTimeMs = 0L
     var lastVelocityY = 0f
 
@@ -37,6 +39,7 @@ internal fun Modifier.nowPlayingDragGestures(
             totalDragY = 0f
             dragAxis = null
             isMinimizingDrag = false
+            isQueueDrag = false
             lastEventTimeMs = 0L
             lastVelocityY = 0f
         },
@@ -54,6 +57,9 @@ internal fun Modifier.nowPlayingDragGestures(
                 if (dragAxis == 2 && totalDragY > 0f) {
                     isMinimizingDrag = true
                     onInteractiveMinimizeStart()
+                } else if (dragAxis == 2) {
+                    isQueueDrag = true
+                    queueSheet.startDrag()
                 }
             }
 
@@ -69,6 +75,8 @@ internal fun Modifier.nowPlayingDragGestures(
                 2 -> {
                     if (isMinimizingDrag) {
                         onInteractiveMinimizeDelta(dragAmount.x, dragAmount.y)
+                    } else if (isQueueDrag) {
+                        queueSheet.dragBy(dragAmount.y)
                     }
                 }
             }
@@ -95,16 +103,18 @@ internal fun Modifier.nowPlayingDragGestures(
                     if (totalDragX > threshold) onOpenEqualizer()
                     else if (totalDragX < -threshold) onOpenLyrics()
                 }
-            } else if (dragAxis == 2 && totalDragY < -threshold) {
-                onOpenQueue()
+            } else if (isQueueDrag) {
+                queueSheet.endDrag(lastVelocityY)
             }
             dragAxis = null
             isMinimizingDrag = false
+            isQueueDrag = false
         },
         onDragCancel = {
             if (isMinimizingDrag) {
                 onInteractiveMinimizeEnd(0f)
             }
+            if (isQueueDrag) queueSheet.cancelDrag()
             val pager = carouselPageOffset
             if (pager != null && dragAxis == 1) {
                 scope.launch {
@@ -116,6 +126,7 @@ internal fun Modifier.nowPlayingDragGestures(
             }
             dragAxis = null
             isMinimizingDrag = false
+            isQueueDrag = false
         }
     )
 }

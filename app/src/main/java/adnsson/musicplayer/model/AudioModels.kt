@@ -18,7 +18,8 @@ enum class LyricAlignment { LEFT, CENTER, RIGHT }
 data class LyricSettings(
     val fontSizeSp: Float = 24f,
     val alignment: LyricAlignment = LyricAlignment.CENTER,
-    val keepScreenOn: Boolean = true
+    val keepScreenOn: Boolean = true,
+    val showPlaybackControls: Boolean = true
 )
 
 data class Song(

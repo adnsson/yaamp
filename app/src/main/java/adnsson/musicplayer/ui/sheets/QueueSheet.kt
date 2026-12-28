@@ -1,5 +1,7 @@
 package adnsson.musicplayer.ui.sheets
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.RectangleShape
 import adnsson.musicplayer.ui.components.library.LocalSelectionSheetHost
 import androidx.activity.compose.BackHandler
 import adnsson.musicplayer.ui.components.detail.PlaylistTrackItem
@@ -10,10 +12,6 @@ import adnsson.musicplayer.ui.components.library.SelectionMenuAction
 import adnsson.musicplayer.ui.components.library.SelectionMenuPopup
 import adnsson.musicplayer.ui.components.library.SelectionReveal
 import adnsson.musicplayer.ui.dialogs.ExpressiveConfirmDeleteSheet
-import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.animation.EnterExitState
 import adnsson.musicplayer.R
 import adnsson.musicplayer.model.Song
 import adnsson.musicplayer.ui.components.player.MiniPlayerBar
@@ -23,16 +21,11 @@ import adnsson.musicplayer.ui.components.scroll.PillScrollbar
 import adnsson.musicplayer.ui.components.scroll.SongsFloatingActionPill
 import adnsson.musicplayer.ui.dialogs.SaveQueueAsPlaylistSheet
 import adnsson.musicplayer.ui.theme.Dimens
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
@@ -40,7 +33,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -65,10 +57,9 @@ import androidx.media3.common.Player
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalAnimationApi::class)
 @Composable
 internal fun NowPlayingQueueSheet(
-    visible: Boolean,
+    state: QueueSheetState,
     currentSong: Song,
     isPlaying: Boolean,
     hasMiniPlayer: Boolean = true,
@@ -86,23 +77,19 @@ internal fun NowPlayingQueueSheet(
     onRemoveQueueItem: (Int) -> Unit,
     onSaveQueueAsPlaylist: (String) -> Unit,
     onClearQueue: () -> Unit,
-    onDismiss: () -> Unit,
-    onCoverChange: (Boolean) -> Unit = {}
+    onDismiss: () -> Unit
 ) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-        exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
-        modifier = Modifier.zIndex(5f)
+    if (!state.isVisible) return
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .zIndex(5f)
     ) {
         var showSaveDialog by remember { mutableStateOf(false) }
         var playlistName by remember { mutableStateOf("") }
         var showClearConfirm by remember { mutableStateOf(false) }
         var showRemoveConfirm by remember { mutableStateOf(false) }
-        val sheetDragDismissY = remember { Animatable(0f) }
-        var sheetHeightPx by remember { mutableFloatStateOf(1600f) }
-        val dismissThresholdPx = with(LocalDensity.current) { 120.dp.toPx() }
-
         val queueListState = rememberLazyListState()
         val queueScope = rememberCoroutineScope()
 
@@ -169,56 +156,17 @@ internal fun NowPlayingQueueSheet(
             animationSpec = tween(240, easing = FastOutSlowInEasing),
             label = "queue_fab_bottom"
         )
-        val currentOnDismiss by rememberUpdatedState(onDismiss)
-
-        // Beri tahu layar di belakang saat sheet sudah menutup penuh (tidak sedang animasi/ditarik).
-        val currentOnCoverChange by rememberUpdatedState(onCoverChange)
-        LaunchedEffect(Unit) {
-            snapshotFlow {
-                transition.currentState == EnterExitState.Visible &&
-                    transition.targetState == EnterExitState.Visible &&
-                    sheetDragDismissY.value <= 0f
-            }.collect { currentOnCoverChange(it) }
-        }
-        DisposableEffect(Unit) {
-            onDispose { currentOnCoverChange(false) }
-        }
-
-        LaunchedEffect(visible) {
-            if (visible) {
-                sheetDragDismissY.snapTo(0f)
-            }
-        }
-
-        fun settleSheetDrag(shouldDismiss: Boolean) {
-            queueScope.launch {
-                if (shouldDismiss) {
-                    sheetDragDismissY.animateTo(
-                        targetValue = sheetHeightPx,
-                        animationSpec = tween(durationMillis = 190, easing = FastOutSlowInEasing)
-                    )
-                    currentOnDismiss()
-                } else {
-                    sheetDragDismissY.animateTo(
-                        targetValue = 0f,
-                        animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f)
-                    )
-                }
-            }
-        }
-
-        val listPullToDismissConnection = remember(queueListState, dismissThresholdPx) {
+        val listPullToDismissConnection = remember(queueListState, state) {
             object : NestedScrollConnection {
                 override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                    val currentOffset = sheetDragDismissY.value
-                    if (currentOffset > 0f && available.y < 0f) {
-                        val consumedY = available.y.coerceAtLeast(-currentOffset)
-                        queueScope.launch {
-                            sheetDragDismissY.snapTo((currentOffset + consumedY).coerceAtLeast(0f))
-                        }
-                        return Offset(0f, consumedY)
+                    if (!state.isDragging || source != NestedScrollSource.UserInput) return Offset.Zero
+                    // Sudah kembali penuh: serahkan gerakan ke daftar.
+                    if (state.progress >= 1f && available.y < 0f) {
+                        state.cancelDrag()
+                        return Offset.Zero
                     }
-                    return Offset.Zero
+                    state.dragBy(available.y)
+                    return Offset(0f, available.y)
                 }
 
                 override fun onPostScroll(
@@ -232,23 +180,17 @@ internal fun NowPlayingQueueSheet(
                         !queueListState.canScrollBackward &&
                         available.y > 0f
                     ) {
-                        queueScope.launch {
-                            sheetDragDismissY.snapTo(sheetDragDismissY.value + available.y)
-                        }
+                        state.startDrag()
+                        state.dragBy(available.y)
                         return Offset(0f, available.y)
                     }
                     return Offset.Zero
                 }
 
                 override suspend fun onPreFling(available: Velocity): Velocity {
-                    val currentOffset = sheetDragDismissY.value
-                    if (currentOffset > 0f) {
-                        val shouldDismiss = currentOffset > dismissThresholdPx ||
-                            (available.y > 900f && currentOffset > 36f)
-                        settleSheetDrag(shouldDismiss)
-                        return available
-                    }
-                    return Velocity.Zero
+                    if (!state.isDragging) return Velocity.Zero
+                    state.endDrag(available.y)
+                    return available
                 }
             }
         }
@@ -267,39 +209,53 @@ internal fun NowPlayingQueueSheet(
 
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            shape = RoundedCornerShape(topStart = Dimens.Space28, topEnd = Dimens.Space28),
+            shape = RectangleShape,
             tonalElevation = 3.dp,
             modifier = Modifier
                 .fillMaxSize()
-                .onSizeChanged { if (it.height > 0) sheetHeightPx = it.height.toFloat() }
-                .statusBarsPadding()
-                .graphicsLayer { translationY = sheetDragDismissY.value.coerceAtLeast(0f) }
+                .onSizeChanged { if (it.height > 0) state.heightPx = it.height.toFloat() }
+                .graphicsLayer {
+                    val progress = state.progress
+                    translationY = (1f - progress) * size.height
+                    // Sudut membulat bertahap, sama seperti Now Playing ke mini player.
+                    val corner = 48.dp * ((1f - progress) / 0.35f).coerceIn(0f, 1f)
+                    shape = RoundedCornerShape(topStart = corner, topEnd = corner)
+                    clip = true
+                }
                 .pointerInput(Unit) {}
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .statusBarsPadding()
                     .navigationBarsPadding()
+                    .graphicsLayer { alpha = ((state.progress - 0.14f) / 0.56f).coerceIn(0f, 1f) }
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .pointerInput(Unit) {
+                        .pointerInput(state) {
+                            var lastTimeMs = 0L
+                            var velocityY = 0f
                             detectVerticalDragGestures(
-                                onDragEnd = {
-                                    settleSheetDrag(sheetDragDismissY.value > dismissThresholdPx)
+                                onDragStart = {
+                                    lastTimeMs = 0L
+                                    velocityY = 0f
+                                    state.startDrag()
                                 },
-                                onDragCancel = {
-                                    settleSheetDrag(false)
-                                },
+                                onDragEnd = { state.endDrag(velocityY) },
+                                onDragCancel = { state.cancelDrag() },
                                 onVerticalDrag = { change, dragAmount ->
                                     change.consume()
-                                    queueScope.launch {
-                                        sheetDragDismissY.snapTo(
-                                            (sheetDragDismissY.value + dragAmount).coerceAtLeast(0f)
-                                        )
+                                    val dt = if (lastTimeMs > 0L) {
+                                        (change.uptimeMillis - lastTimeMs).coerceAtLeast(1L)
+                                    } else {
+                                        16L
                                     }
+                                    velocityY = (dragAmount / dt) * 1000f
+                                    lastTimeMs = change.uptimeMillis
+                                    state.dragBy(dragAmount)
                                 }
                             )
                         }

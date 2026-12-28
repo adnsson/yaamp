@@ -7,6 +7,7 @@ object PrefKeys {
     const val USER_BANNER_URI = "user_banner_uri"
     const val BLUR_EFFECTS = "blur_effects_enabled"
     const val COVER_ART_THEME = "cover_art_theme_enabled"
+    const val MINI_PLAYER_ROOT_ONLY = "miniplayer_root_only"
     const val MINI_PLAYER_SWIPE = "miniplayer_swipe_enabled"
     const val COVER_SWIPE_TRACK = "now_playing_cover_swipe_track"
     const val USB_BIT_PERFECT = "usb_bit_perfect"
@@ -16,4 +17,5 @@ object PrefKeys {
     const val LYRIC_FONT_SIZE = "lyric_font_size"
     const val LYRIC_ALIGN = "lyric_align_ord"
     const val LYRIC_KEEP_SCREEN_ON = "lyric_keep_screen_on"
+    const val LYRIC_SHOW_CONTROLS = "lyric_show_controls"
 }

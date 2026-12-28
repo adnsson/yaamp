@@ -103,8 +103,10 @@ jobs:
       - name: Copy and rename APK
         run: |
           mkdir -p dist
-          for abi in arm64-v8a armeabi-v7a; do
-            cp "app/build/outputs/apk/release/app-$abi-release.apk" "dist/yaamp-v.${{ steps.version.outputs.version_name }}-stable-$abi.apk"
+          for flavor in online offline; do
+            for abi in arm64-v8a armeabi-v7a; do
+              cp "app/build/outputs/apk/$flavor/release/app-$flavor-$abi-release.apk" "dist/yaamp-v.${{ steps.version.outputs.version_name }}-stable-$flavor-$abi.apk"
+            done
           done
 
       - name: Publish GitHub release

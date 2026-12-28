@@ -7,7 +7,7 @@ import adnsson.musicplayer.data.prefs.ViewPreferences
 import adnsson.musicplayer.data.prefs.PrefKeys
 import adnsson.musicplayer.R
 import adnsson.musicplayer.data.playlist.PlaylistDao
-import adnsson.musicplayer.data.repository.ArtistBioRepository
+import adnsson.musicplayer.data.repository.FlavorArtistData
 import adnsson.musicplayer.model.HomePinKey
 import adnsson.musicplayer.model.LyricAlignment
 import adnsson.musicplayer.model.LyricSettings
@@ -141,7 +141,7 @@ object BackupRestoreManager {
             }
 
             val artistPhotos = if (BackupCategory.ARTISTS in categories) {
-                ArtistBioRepository.customPhotoFiles(context)
+                FlavorArtistData.customPhotoFiles(context)
                     .filterValues { it.length() <= MAX_IMAGE_BYTES }
                     .entries.mapIndexed { index, (name, file) ->
                         Triple(name, "$ENTRY_ARTIST_PREFIX$index", file)
@@ -198,7 +198,7 @@ object BackupRestoreManager {
                 }
 
                 if (BackupCategory.ARTISTS in categories) {
-                    put("artistData", ArtistBioRepository.exportCaches(context).apply {
+                    put("artistData", FlavorArtistData.exportCaches(context).apply {
                         put("customPhotos", JSONArray().apply {
                             artistPhotos.forEach { (name, entryName, _) ->
                                 put(JSONObject().put("name", name).put("entry", entryName))
@@ -428,7 +428,7 @@ object BackupRestoreManager {
                         put(obj.optString("name"), file)
                     }
                 }
-                ArtistBioRepository.restoreCaches(context, artistData, photos)
+                FlavorArtistData.restore(context, artistData, photos)
             }
             artistTempDir.deleteRecursively()
 
@@ -450,6 +450,7 @@ object BackupRestoreManager {
                     userAvatarUri = restoredAvatarUri,
                     userBannerUri = restoredBannerUri,
                     blurEffectsEnabled = settingsObj?.takeIf { it.has("blurEffectsEnabled") }?.optBoolean("blurEffectsEnabled"),
+                    miniPlayerRootOnly = settingsObj?.takeIf { it.has("miniPlayerRootOnly") }?.optBoolean("miniPlayerRootOnly"),
                     miniPlayerSwipeEnabled = settingsObj?.takeIf { it.has("miniPlayerSwipeEnabled") }?.optBoolean("miniPlayerSwipeEnabled"),
                     nowPlayingCoverSwipeTrack = settingsObj?.takeIf { it.has("nowPlayingCoverSwipeTrack") }?.optBoolean("nowPlayingCoverSwipeTrack"),
                     usbBitPerfectEnabled = settingsObj?.takeIf { it.has("usbBitPerfectEnabled") }?.optBoolean("usbBitPerfectEnabled"),
@@ -469,7 +470,8 @@ object BackupRestoreManager {
                             alignment = LyricAlignment.entries.getOrElse(
                                 lObj.optInt("alignment", LyricAlignment.CENTER.ordinal)
                             ) { LyricAlignment.CENTER },
-                            keepScreenOn = lObj.optBoolean("keepScreenOn", true)
+                            keepScreenOn = lObj.optBoolean("keepScreenOn", true),
+                            showPlaybackControls = lObj.optBoolean("showPlaybackControls", true)
                         )
                     },
                     pinnedHomeKeys = restoredPinnedKeys.takeIf { root.has("pinnedItems") },
@@ -605,6 +607,7 @@ object BackupRestoreManager {
 
     private fun encodeSettings(s: AppSettings): JSONObject = JSONObject().apply {
         put("blurEffectsEnabled", s.blurEffectsEnabled)
+        put("miniPlayerRootOnly", s.miniPlayerRootOnly)
         put("miniPlayerSwipeEnabled", s.miniPlayerSwipeEnabled)
         put("nowPlayingCoverSwipeTrack", s.nowPlayingCoverSwipeTrack)
         put("usbBitPerfectEnabled", s.usbBitPerfectEnabled)
@@ -614,6 +617,7 @@ object BackupRestoreManager {
             put("fontSizeSp", s.lyricSettings.fontSizeSp.toDouble())
             put("alignment", s.lyricSettings.alignment.ordinal)
             put("keepScreenOn", s.lyricSettings.keepScreenOn)
+            put("showPlaybackControls", s.lyricSettings.showPlaybackControls)
         })
     }
 

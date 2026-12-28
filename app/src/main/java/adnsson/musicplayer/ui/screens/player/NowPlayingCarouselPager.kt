@@ -300,6 +300,9 @@ fun NowPlayingCarouselPager(
                     onSeekMs = onSeekMs,
                     onOpenLyricSettings = onOpenLyricSettings,
                     onClose = handleSubPageClose,
+                    onPrev = onPrev,
+                    onPlayPause = onPlayPause,
+                    onNext = onNext,
                     isPlaying = isPlaying,
                     carouselPageOffset = carouselPageOffset,
                     carouselStepPx = stepPx
@@ -321,6 +324,9 @@ fun NowPlayingCarouselPager(
                 onSeekMs = onSeekMs,
                 onOpenLyricSettings = onOpenLyricSettings,
                 onClose = requestClose,
+                onPrev = onPrev,
+                onPlayPause = onPlayPause,
+                onNext = onNext,
                 isPlaying = isPlaying
             )
         }

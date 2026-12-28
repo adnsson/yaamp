@@ -1,5 +1,9 @@
 package adnsson.musicplayer.ui.sheets
 
+import androidx.compose.ui.unit.max
+import androidx.compose.animation.core.animateDp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.RectangleShape
 import adnsson.musicplayer.ui.components.feedback.ExpressiveLoadingIndicator
 import adnsson.musicplayer.R
 import adnsson.musicplayer.data.audio.startsWith
@@ -21,6 +25,7 @@ import android.media.MediaFormat
 import android.os.Build
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -34,7 +39,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -357,13 +361,15 @@ private fun inspectTechnicalAudioInfo(
 
 @OptIn(UnstableApi::class)
 @Composable
+@kotlin.OptIn(androidx.compose.animation.ExperimentalAnimationApi::class)
 internal fun AudioDetailSheet(
     visible: Boolean,
     song: Song,
     specs: Triple<String, String, String>,
     bitPerfectStatus: BitPerfectStatus,
     eqState: EqualizerUiState,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onCoverChange: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -386,8 +392,23 @@ internal fun AudioDetailSheet(
         }
 
         val listState = rememberLazyListState()
+        val slideCorner by transition.animateDp(label = "audio_detail_corner") {
+            if (it == EnterExitState.Visible) 0.dp else 48.dp
+        }
         val sheetOffsetY = remember { Animatable(0f) }
         val dismissThresholdPx = 140f
+
+        // The content behind is skipped only while the sheet rests fully open.
+        val covering by remember {
+            derivedStateOf {
+                transition.currentState == EnterExitState.Visible &&
+                    transition.targetState == EnterExitState.Visible &&
+                    sheetOffsetY.value <= 0.5f
+            }
+        }
+        val currentOnCoverChange by rememberUpdatedState(onCoverChange)
+        LaunchedEffect(covering) { currentOnCoverChange(covering) }
+        DisposableEffect(Unit) { onDispose { currentOnCoverChange(false) } }
 
         val finishDrag: (Float) -> Unit = { velocityY ->
             if (sheetOffsetY.value > dismissThresholdPx || velocityY > 900f) {
@@ -452,18 +473,26 @@ internal fun AudioDetailSheet(
 
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            shape = RoundedCornerShape(topStart = Dimens.Space28, topEnd = Dimens.Space28),
+            shape = RectangleShape,
             tonalElevation = 3.dp,
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
-                .graphicsLayer { translationY = sheetOffsetY.value.coerceAtLeast(0f) }
+                .graphicsLayer {
+                    val offsetY = sheetOffsetY.value.coerceAtLeast(0f)
+                    translationY = offsetY
+                    // Sudut membulat bertahap mengikuti tarikan.
+                    val dragCorner = 48.dp * (offsetY / (size.height * 0.35f)).coerceIn(0f, 1f)
+                    val corner = max(dragCorner, slideCorner).coerceAtLeast(0.dp)
+                    shape = RoundedCornerShape(topStart = corner, topEnd = corner)
+                    clip = true
+                }
                 .nestedScroll(sheetNestedScroll)
                 .pointerInput(Unit) {}
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .statusBarsPadding()
                     .navigationBarsPadding()
             ) {
                 Box(

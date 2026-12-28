@@ -1,18 +1,17 @@
 package adnsson.musicplayer.ui.components.dialog
 
+import androidx.compose.material3.Button
 import adnsson.musicplayer.R
 import adnsson.musicplayer.model.PlaylistEntity
 import adnsson.musicplayer.model.Song
 import adnsson.musicplayer.ui.components.feedback.ScallopEmptyStateBadge
 import adnsson.musicplayer.ui.theme.Dimens
 import adnsson.musicplayer.util.GroupPosition
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -37,7 +36,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -104,52 +102,12 @@ internal fun SelectPlaylistStep(
 
         Spacer(modifier = Modifier.height(Dimens.Space16))
 
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .clip(CircleShape)
-                .clickable(onClick = onClickNewPlaylist)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = Dimens.Space16)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Add,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(Dimens.Space20)
-                )
-                Spacer(modifier = Modifier.width(Dimens.Space8))
-                Text(
-                    text = stringResource(R.string.new_playlist_action),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(Dimens.Space12))
-
         if (playlists.isEmpty()) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(170.dp)
-            ) {
-                ScallopEmptyStateBadge(
-                    message = stringResource(R.string.no_playlists_yet),
-                    icon = Icons.AutoMirrored.Rounded.QueueMusic
-                )
-            }
+            // Tanpa tinggi tetap agar teks di bawah badge tidak terpotong.
+            ScallopEmptyStateBadge(
+                message = stringResource(R.string.playlist_picker_empty),
+                icon = Icons.AutoMirrored.Rounded.QueueMusic
+            )
         } else {
             LazyColumn(
                 modifier = Modifier
@@ -188,17 +146,41 @@ internal fun SelectPlaylistStep(
 
         Spacer(modifier = Modifier.height(Dimens.Space18))
 
-        OutlinedButton(
-            onClick = onDismiss,
-            shape = CircleShape,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(46.dp)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Dimens.Space10),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Text(
-                text = stringResource(R.string.btn_cancel),
-                fontWeight = FontWeight.SemiBold
-            )
+            OutlinedButton(
+                onClick = onDismiss,
+                shape = CircleShape,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(46.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.btn_cancel),
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            Button(
+                onClick = onClickNewPlaylist,
+                shape = CircleShape,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(46.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = null,
+                    modifier = Modifier.size(Dimens.Space20)
+                )
+                Spacer(modifier = Modifier.width(Dimens.Space8))
+                Text(
+                    text = stringResource(R.string.new_playlist_action),
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
     }
 }

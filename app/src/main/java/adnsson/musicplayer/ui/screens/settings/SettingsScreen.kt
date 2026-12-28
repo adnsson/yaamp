@@ -1,5 +1,7 @@
 package adnsson.musicplayer.ui.screens.settings
 
+import androidx.compose.material.icons.rounded.Security
+import adnsson.musicplayer.ui.components.settings.PermissionSettingsCards
 import androidx.compose.runtime.collectAsState
 import adnsson.musicplayer.player.audio.UsbAudioEngineState
 import adnsson.musicplayer.data.backup.BackupCategory
@@ -13,7 +15,6 @@ import adnsson.musicplayer.ui.components.settings.BackupRestoreCard
 import adnsson.musicplayer.ui.components.settings.CollapsibleCategoryCard
 import adnsson.musicplayer.ui.components.settings.LauncherIconCard
 import adnsson.musicplayer.ui.components.settings.SettingsSegmentedOptionCard
-import adnsson.musicplayer.ui.components.settings.SettingsStatusActionCard
 import adnsson.musicplayer.ui.components.settings.SettingsSwitchCard
 import adnsson.musicplayer.ui.theme.Dimens
 import adnsson.musicplayer.util.GroupPosition
@@ -70,6 +71,8 @@ fun SettingsScreen(
     onToggleBlurEffects: (Boolean) -> Unit = {},
     coverArtThemeEnabled: Boolean = false,
     onToggleCoverArtTheme: (Boolean) -> Unit = {},
+    miniPlayerRootOnly: Boolean = false,
+    onSelectMiniPlayerRootOnly: (Boolean) -> Unit = {},
     miniPlayerSwipeEnabled: Boolean = true,
     onToggleMiniPlayerSwipe: (Boolean) -> Unit = {},
     nowPlayingCoverSwipeTrack: Boolean = false,
@@ -196,6 +199,20 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(Dimens.Space2))
 
+                SettingsSegmentedOptionCard(
+                    title = stringResource(R.string.setting_miniplayer_visibility_title),
+                    subtitle = stringResource(R.string.setting_miniplayer_visibility_desc),
+                    options = listOf(
+                        Triple(true, stringResource(R.string.setting_miniplayer_visibility_root), Icons.Rounded.Home),
+                        Triple(false, stringResource(R.string.setting_miniplayer_visibility_all), Icons.Rounded.Layers)
+                    ),
+                    selectedValue = miniPlayerRootOnly,
+                    onSelectValue = onSelectMiniPlayerRootOnly,
+                    position = GroupPosition.MIDDLE
+                )
+
+                Spacer(modifier = Modifier.height(Dimens.Space2))
+
                 Surface(
                     shape = groupCardShape(GroupPosition.MIDDLE),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -247,6 +264,16 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.setting_lyric_keep_screen_desc),
                     checked = lyricSettings.keepScreenOn,
                     onCheckedChange = { onUpdateLyricSettings(lyricSettings.copy(keepScreenOn = it)) },
+                    position = GroupPosition.MIDDLE
+                )
+
+                Spacer(modifier = Modifier.height(Dimens.Space2))
+
+                SettingsSwitchCard(
+                    title = stringResource(R.string.setting_lyric_controls_title),
+                    subtitle = stringResource(R.string.setting_lyric_controls_desc),
+                    checked = lyricSettings.showPlaybackControls,
+                    onCheckedChange = { onUpdateLyricSettings(lyricSettings.copy(showPlaybackControls = it)) },
                     position = GroupPosition.MIDDLE
                 )
             }
@@ -376,21 +403,14 @@ fun SettingsScreen(
                 CollapsibleCategoryCard(
                     title = stringResource(R.string.settings_category_storage),
                     summary = stringResource(R.string.settings_category_storage_summary),
-                    icon = Icons.Rounded.Storage,
+                    icon = Icons.Rounded.Security,
                     position = GroupPosition.MIDDLE,
                     expanded = storageExpanded,
                     onToggleExpand = { storageExpanded = !storageExpanded }
                 ) {
-                    SettingsStatusActionCard(
-                        title = stringResource(R.string.setting_all_files_title),
-                        subtitle = stringResource(R.string.setting_all_files_desc),
-                        statusText = stringResource(
-                            if (hasAllFilesAccess) R.string.setting_all_files_granted
-                            else R.string.setting_all_files_not_granted
-                        ),
-                        statusGranted = hasAllFilesAccess,
-                        onClick = onOpenStorageAccess,
-                        position = GroupPosition.MIDDLE
+                    PermissionSettingsCards(
+                        hasAllFilesAccess = hasAllFilesAccess,
+                        onOpenStorageAccess = onOpenStorageAccess
                     )
                 }
             }

@@ -1,5 +1,6 @@
 package adnsson.musicplayer.ui.components.buttons
 
+import adnsson.musicplayer.ui.components.feedback.ExpressiveLoadingIndicator
 import adnsson.musicplayer.ui.theme.Dimens
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -32,7 +33,9 @@ fun TopBarActionButton(
     tint: Color,
     modifier: Modifier = Modifier,
     size: Dp = 42.dp,
-    iconSize: Dp = Dimens.Space20
+    iconSize: Dp = Dimens.Space20,
+    enabled: Boolean = true,
+    loading: Boolean = false
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -53,6 +56,7 @@ fun TopBarActionButton(
 
     Surface(
         onClick = onClick,
+        enabled = enabled,
         interactionSource = interactionSource,
         shape = RoundedCornerShape(cornerRadius),
         color = containerColor,
@@ -65,12 +69,16 @@ fun TopBarActionButton(
             }
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = tint,
-                modifier = Modifier.size(iconSize)
-            )
+            if (loading) {
+                ExpressiveLoadingIndicator(size = Dimens.Space24, color = tint)
+            } else {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = contentDescription,
+                    tint = if (enabled) tint else tint.copy(alpha = 0.4f),
+                    modifier = Modifier.size(iconSize)
+                )
+            }
         }
     }
 }

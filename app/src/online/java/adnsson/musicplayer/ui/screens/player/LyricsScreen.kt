@@ -1,6 +1,9 @@
 package adnsson.musicplayer.ui.screens.player
 
 import adnsson.musicplayer.R
+import androidx.compose.ui.Alignment
+import adnsson.musicplayer.ui.components.lyrics.LyricsTransportControls
+import androidx.compose.runtime.rememberCoroutineScope
 import adnsson.musicplayer.data.lyrics.LyricLine
 import adnsson.musicplayer.data.lyrics.saveLyricsToTag
 import adnsson.musicplayer.model.LyricSettings
@@ -37,7 +40,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -59,6 +61,9 @@ fun LyricsScreen(
     onSeekMs: (Long) -> Unit,
     onOpenLyricSettings: () -> Unit,
     onClose: () -> Unit,
+    onPrev: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
     isPlaying: Boolean = true,
     carouselPageOffset: Animatable<Float, AnimationVector1D>? = null,
     carouselStepPx: Float = 0f
@@ -166,6 +171,19 @@ fun LyricsScreen(
                     onSeekMs = onSeekMs
                 )
             }
+        }
+
+        if (lyricSettings.showPlaybackControls) {
+            LyricsTransportControls(
+                isPlaying = isPlaying,
+                onPrev = onPrev,
+                onPlayPause = onPlayPause,
+                onNext = onNext,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = Dimens.Space16)
+            )
         }
     }
 
