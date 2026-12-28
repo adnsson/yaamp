@@ -1,5 +1,9 @@
 package adnsson.musicplayer.app
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
 import adnsson.musicplayer.model.LibraryTab
 import adnsson.musicplayer.model.RootTab
 import android.content.Context
@@ -57,17 +61,25 @@ fun rememberLibraryScrollStates() = LibraryScrollStates(
     playlists = rememberLazyGridState()
 )
 
+internal object LastLibraryTab {
+    var library = LibraryTab.SONGS
+}
+
 @Composable
-fun rememberRootPagers(): RootPagers {
+fun rememberRootPagers(hiddenTabs: Set<LibraryTab>): RootPagers {
     val context = LocalContext.current
     val rootTabs = remember { RootTab.entries.toList() }
-    val libraryTabs = remember { LibraryTab.entries.toList() }
+    val libraryTabs = remember(hiddenTabs) {
+        LibraryTab.entries.filter { it == LibraryTab.SEARCH || it !in hiddenTabs }
+    }
     val rootPagerState = rememberPagerState(initialPage = 0, pageCount = { rootTabs.size })
     val libraryPagerState = rememberPagerState(initialPage = 0, pageCount = { libraryTabs.size })
 
-    LaunchedEffect(libraryTabs.size) {
-        if (libraryPagerState.currentPage >= libraryTabs.size) {
-            libraryPagerState.scrollToPage((libraryTabs.size - 1).coerceAtLeast(0))
+    var appliedTabs by remember { mutableStateOf(libraryTabs) }
+    LaunchedEffect(libraryTabs) {
+        if (appliedTabs != libraryTabs) {
+            appliedTabs = libraryTabs
+            libraryPagerState.scrollToPage(libraryTabs.indexOf(LastLibraryTab.library).coerceAtLeast(0))
         }
     }
 
@@ -97,7 +109,16 @@ fun rememberRootPagers(): RootPagers {
         context.dataStore.edit { it[KEY_ACTIVE_LIBRARY_TAB] = tab.name }
     }
 
-    return remember(rootTabs, libraryTabs, rootPagerState, libraryPagerState) {
+    val pagers = remember(rootTabs, libraryTabs, rootPagerState, libraryPagerState) {
         RootPagers(rootTabs, libraryTabs, rootPagerState, libraryPagerState)
     }
+
+    // Catat tab aktif agar tetap di sana saat daftar tab berubah.
+    LaunchedEffect(pagers) {
+        snapshotFlow { libraryPagerState.settledPage }.collect { lib ->
+            val libTab = libraryTabs.getOrNull(lib) ?: return@collect
+            if (libTab != LibraryTab.SEARCH) LastLibraryTab.library = libTab
+        }
+    }
+    return pagers
 }

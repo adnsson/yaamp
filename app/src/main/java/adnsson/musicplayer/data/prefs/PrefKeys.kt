@@ -11,6 +11,7 @@ object PrefKeys {
     const val MINI_PLAYER_SWIPE = "miniplayer_swipe_enabled"
     const val COVER_SWIPE_TRACK = "now_playing_cover_swipe_track"
     const val USB_BIT_PERFECT = "usb_bit_perfect"
+    const val HIDDEN_LIBRARY_TABS = "hidden_library_tabs"
     const val VISIBLE_HOME_SECTIONS = "visible_home_sections"
     const val PINNED_HOME_KEYS = "pinned_home_keys"
     const val FAVORITE_SONG_IDS = "favorite_song_ids"

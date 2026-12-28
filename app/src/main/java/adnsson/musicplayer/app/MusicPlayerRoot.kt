@@ -112,7 +112,7 @@ fun MusicPlayerRoot(
     val settings = rememberAppSettings()
     val viewPrefs = remember(context) { ViewPreferences.get(context) }
     val nav = remember { AppNavigator(viewPrefs) }
-    val pagers = rememberRootPagers()
+    val pagers = rememberRootPagers(settings.hiddenLibraryTabs)
     val scrollStates = rememberLibraryScrollStates()
     val sorting = remember { LibrarySorting(viewPrefs) }
     val searchFocusRequester = remember { FocusRequester() }

@@ -1,5 +1,10 @@
 package adnsson.musicplayer.app
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
 import adnsson.musicplayer.data.audio.AudioQualityIndex
 import adnsson.musicplayer.ui.components.library.LocalSelectionSheetHost
 import adnsson.musicplayer.ui.components.feedback.lockTouches
@@ -289,13 +294,20 @@ private fun RootBottomBar(
         )
         val searchPage = pagers.libraryTabs.indexOf(LibraryTab.SEARCH)
         navItems.forEach { (tab, icon, label) ->
+            val iconScale = remember { Animatable(1f) }
+            val isSelected = when (tab) {
+                null -> pagers.isSearchActive
+                RootTab.LIBRARY -> pagers.activeRootTab == tab && !pagers.isSearchActive
+                else -> pagers.activeRootTab == tab
+            }
             NavigationBarItem(
-                selected = when (tab) {
-                    null -> pagers.isSearchActive
-                    RootTab.LIBRARY -> pagers.activeRootTab == tab && !pagers.isSearchActive
-                    else -> pagers.activeRootTab == tab
-                },
+                selected = isSelected,
                 onClick = {
+                    // Ikon menciut lalu kembali ke bentuk semula.
+                    app.scope.launch {
+                        iconScale.animateTo(0.7f, tween(90))
+                        iconScale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 500f))
+                    }
                     focusManager.clearFocus(force = true)
                     keyboardController?.hide()
                     if (tabFilterOpenMap.isNotEmpty()) {
@@ -310,10 +322,7 @@ private fun RootBottomBar(
                             }
                             RootTab.LIBRARY -> when {
                                 pagers.library.currentPage == searchPage -> {
-                                    val targetPage = pagers.libraryTabs
-                                        .indexOf(LibraryTab.FOLDERS)
-                                        .takeIf { it >= 0 }
-                                        ?: (searchPage - 1).coerceAtLeast(0)
+                                    val targetPage = (searchPage - 1).coerceAtLeast(0)
                                     pagers.library.scrollToPage(targetPage)
                                     pagers.root.scrollToPage(RootTab.LIBRARY.ordinal)
                                 }
@@ -324,8 +333,17 @@ private fun RootBottomBar(
                         }
                     }
                 },
-                icon = { Icon(icon, contentDescription = label) },
-                label = { Text(label) }
+                icon = {
+                    Icon(
+                        icon,
+                        contentDescription = label,
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = iconScale.value
+                            scaleY = iconScale.value
+                        }
+                    )
+                },
+                label = { Text(label, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) }
             )
         }
     }

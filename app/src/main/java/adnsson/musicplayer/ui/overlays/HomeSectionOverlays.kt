@@ -151,7 +151,8 @@ internal fun TopListsOverlayHost(app: AppController, data: AppData) {
 internal fun ListeningStatsOverlayHost(app: AppController, data: AppData) {
     val nav = app.nav
     val actions = app.actions
-    val openLibraryTab: (LibraryTab) -> Unit = { tab ->
+    val openLibraryTab: (LibraryTab) -> Unit = openTab@{ tab ->
+        if (tab !in app.pagers.libraryTabs) return@openTab
         nav.returnToStatsOnBack = true
         nav.libraryPageBeforeStats = app.pagers.library.currentPage
         nav.showListeningStatsOverlay = false
@@ -182,6 +183,7 @@ internal fun ListeningStatsOverlayHost(app: AppController, data: AppData) {
             currentSongId = data.currentSong?.id,
             isPlaying = data.isPlaying,
             onTogglePlayPause = { app.player.togglePlayPause() },
+            onOpenSong = { nav.selectedSongDetail = it },
             onPlaySongs = { list, idx ->
                 nav.showListeningStatsOverlay = false
                 actions.playSafely(list, idx)

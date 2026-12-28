@@ -450,6 +450,7 @@ object BackupRestoreManager {
                     userAvatarUri = restoredAvatarUri,
                     userBannerUri = restoredBannerUri,
                     blurEffectsEnabled = settingsObj?.takeIf { it.has("blurEffectsEnabled") }?.optBoolean("blurEffectsEnabled"),
+                    hiddenLibraryTabs = settingsObj?.takeIf { it.has("hiddenLibraryTabs") }?.optString("hiddenLibraryTabs"),
                     miniPlayerRootOnly = settingsObj?.takeIf { it.has("miniPlayerRootOnly") }?.optBoolean("miniPlayerRootOnly"),
                     miniPlayerSwipeEnabled = settingsObj?.takeIf { it.has("miniPlayerSwipeEnabled") }?.optBoolean("miniPlayerSwipeEnabled"),
                     nowPlayingCoverSwipeTrack = settingsObj?.takeIf { it.has("nowPlayingCoverSwipeTrack") }?.optBoolean("nowPlayingCoverSwipeTrack"),
@@ -607,6 +608,7 @@ object BackupRestoreManager {
 
     private fun encodeSettings(s: AppSettings): JSONObject = JSONObject().apply {
         put("blurEffectsEnabled", s.blurEffectsEnabled)
+        put("hiddenLibraryTabs", s.hiddenLibraryTabs.joinToString(",") { it.name })
         put("miniPlayerRootOnly", s.miniPlayerRootOnly)
         put("miniPlayerSwipeEnabled", s.miniPlayerSwipeEnabled)
         put("nowPlayingCoverSwipeTrack", s.nowPlayingCoverSwipeTrack)

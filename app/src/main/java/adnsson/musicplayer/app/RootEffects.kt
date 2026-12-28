@@ -97,11 +97,6 @@ fun SearchFocusEffects(app: AppController) {
     LaunchedEffect(isSearchActive, hasOverlayOnTop) {
         if (isSearchActive && !hasOverlayOnTop) {
             nav.search.isOpen = true
-            delay(SEARCH_FOCUS_DELAY_MS)
-            runCatching {
-                app.searchFocusRequester.requestFocus()
-                keyboardController?.show()
-            }
         } else if (!isSearchActive) {
             nav.search.reset()
             focusManager.clearFocus()

@@ -608,4 +608,6 @@
     <string name="setting_miniplayer_visibility_desc">Pilih di mana miniplayer tampil</string>
     <string name="setting_miniplayer_visibility_root">Root saja</string>
     <string name="setting_miniplayer_visibility_all">Semua layar</string>
+    <string name="setting_library_tabs_title">Tab library</string>
+    <string name="setting_library_tabs_desc">Pilih tab yang tampil di Library</string>
 </resources>

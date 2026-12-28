@@ -80,6 +80,8 @@ fun AppSettingsScreen(app: AppController, data: AppData, onBack: () -> Unit) {
         onToggleBlurEffects = { settings.updateBlurEffects(it) },
         coverArtThemeEnabled = settings.coverArtThemeEnabled,
         onToggleCoverArtTheme = { settings.updateCoverArtTheme(it) },
+        hiddenLibraryTabs = settings.hiddenLibraryTabs,
+        onUpdateHiddenLibraryTabs = { settings.updateHiddenLibraryTabs(it) },
         miniPlayerRootOnly = settings.miniPlayerRootOnly,
         onSelectMiniPlayerRootOnly = { settings.updateMiniPlayerRootOnly(it) },
         miniPlayerSwipeEnabled = settings.miniPlayerSwipeEnabled,

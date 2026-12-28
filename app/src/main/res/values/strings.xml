@@ -612,4 +612,6 @@
     <string name="setting_miniplayer_visibility_desc">Choose where the miniplayer appears</string>
     <string name="setting_miniplayer_visibility_root">Root only</string>
     <string name="setting_miniplayer_visibility_all">All screens</string>
+    <string name="setting_library_tabs_title">Library tabs</string>
+    <string name="setting_library_tabs_desc">Choose which tabs appear in Library</string>
 </resources>

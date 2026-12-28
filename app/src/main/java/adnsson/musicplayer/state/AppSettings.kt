@@ -1,5 +1,6 @@
 package adnsson.musicplayer.state
 
+import adnsson.musicplayer.model.LibraryTab
 import adnsson.musicplayer.R
 import adnsson.musicplayer.data.prefs.PrefKeys
 import adnsson.musicplayer.data.search.SearchHistoryStore
@@ -40,6 +41,21 @@ class AppSettings(private val context: Context, val prefs: SharedPreferences, de
         private set
     var sleepFinishLastSong by mutableStateOf(prefs.getBoolean(SLEEP_FINISH_LAST_SONG_KEY, false))
         private set
+
+    var hiddenLibraryTabs: Set<LibraryTab> by mutableStateOf(
+        parseLibraryTabs(prefs.getString(PrefKeys.HIDDEN_LIBRARY_TABS, "GENRES,YEARS"))
+    )
+
+    fun updateHiddenLibraryTabs(hidden: Set<LibraryTab>) {
+        // Minimal satu tab harus tetap tampil.
+        if (LibraryTab.entries.none { it != LibraryTab.SEARCH && it !in hidden }) return
+        hiddenLibraryTabs = hidden
+        prefs.edit().putString(PrefKeys.HIDDEN_LIBRARY_TABS, hidden.joinToString(",") { it.name }).apply()
+    }
+
+    fun parseLibraryTabs(raw: String?): Set<LibraryTab> = raw.orEmpty().split(",")
+        .mapNotNull { name -> LibraryTab.entries.find { it.name == name && it != LibraryTab.SEARCH } }
+        .toSet()
 
     var visibleHomeSections: Set<HomeSectionType> by mutableStateOf(loadVisibleHomeSections())
         private set
@@ -205,8 +221,10 @@ class AppSettings(private val context: Context, val prefs: SharedPreferences, de
         favoriteSongIds: Set<Long>?,
         coverArtThemeEnabled: Boolean? = null,
         sleepFinishLastSong: Boolean? = null,
-        miniPlayerRootOnly: Boolean? = null
+        miniPlayerRootOnly: Boolean? = null,
+        hiddenLibraryTabs: String? = null
     ) {
+        hiddenLibraryTabs?.let { updateHiddenLibraryTabs(parseLibraryTabs(it)) }
         miniPlayerRootOnly?.let { updateMiniPlayerRootOnly(it) }
         val editor = prefs.edit()
 

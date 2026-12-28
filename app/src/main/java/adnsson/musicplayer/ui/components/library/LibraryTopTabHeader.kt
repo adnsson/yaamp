@@ -165,7 +165,7 @@ private fun LibraryTabTitleMenu(
     }
 }
 
-private fun LibraryTab.labelRes(): Int = when (this) {
+internal fun LibraryTab.labelRes(): Int = when (this) {
     LibraryTab.SONGS -> R.string.tab_songs
     LibraryTab.ARTISTS -> R.string.tab_artists
     LibraryTab.ALBUMS -> R.string.tab_albums
@@ -176,7 +176,7 @@ private fun LibraryTab.labelRes(): Int = when (this) {
     LibraryTab.SEARCH -> R.string.nav_search
 }
 
-private fun LibraryTab.menuIcon(): ImageVector = when (this) {
+internal fun LibraryTab.menuIcon(): ImageVector = when (this) {
     LibraryTab.SONGS -> Icons.Rounded.MusicNote
     LibraryTab.ARTISTS -> Icons.Rounded.Person
     LibraryTab.ALBUMS -> Icons.Rounded.Album

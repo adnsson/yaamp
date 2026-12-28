@@ -149,11 +149,7 @@ fun SearchPage(app: AppController, data: AppData) {
     }
 
     LaunchedEffect(isSearchTabActive) {
-        if (isSearchTabActive && !isSearchBarScrolledOut && pendingHistoryTitle == null) {
-            withFrameNanos { }
-            runCatching { app.searchFocusRequester.requestFocus() }
-            keyboardController?.show()
-        } else if (!isSearchTabActive) {
+        if (!isSearchTabActive) {
             isSearchBarFocused = false
         }
     }
@@ -302,10 +298,7 @@ fun SearchPage(app: AppController, data: AppData) {
                 dismissSearchFocus()
             }
             else -> {
-                val targetPage = app.pagers.libraryTabs
-                    .indexOf(LibraryTab.FOLDERS)
-                    .takeIf { it >= 0 }
-                    ?: (searchPageIndex - 1).coerceAtLeast(0)
+                val targetPage = (searchPageIndex - 1).coerceAtLeast(0)
                 app.scope.launch {
                     app.pagers.library.animateScrollToPage(targetPage)
                 }

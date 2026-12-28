@@ -1,5 +1,7 @@
 package adnsson.musicplayer.ui.screens.settings
 
+import adnsson.musicplayer.ui.components.settings.LibraryTabsChipCard
+import adnsson.musicplayer.model.LibraryTab
 import androidx.compose.material.icons.rounded.Security
 import adnsson.musicplayer.ui.components.settings.PermissionSettingsCards
 import androidx.compose.runtime.collectAsState
@@ -71,6 +73,8 @@ fun SettingsScreen(
     onToggleBlurEffects: (Boolean) -> Unit = {},
     coverArtThemeEnabled: Boolean = false,
     onToggleCoverArtTheme: (Boolean) -> Unit = {},
+    hiddenLibraryTabs: Set<LibraryTab> = emptySet(),
+    onUpdateHiddenLibraryTabs: (Set<LibraryTab>) -> Unit = {},
     miniPlayerRootOnly: Boolean = false,
     onSelectMiniPlayerRootOnly: (Boolean) -> Unit = {},
     miniPlayerSwipeEnabled: Boolean = true,
@@ -196,6 +200,10 @@ fun SettingsScreen(
                     onCheckedChange = onToggleCoverArtTheme,
                     position = GroupPosition.MIDDLE
                 )
+
+                Spacer(modifier = Modifier.height(Dimens.Space2))
+
+                LibraryTabsChipCard(hiddenLibraryTabs, onUpdateHiddenLibraryTabs)
 
                 Spacer(modifier = Modifier.height(Dimens.Space2))
 

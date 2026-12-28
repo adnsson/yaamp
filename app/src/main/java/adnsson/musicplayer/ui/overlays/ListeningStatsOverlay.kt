@@ -63,6 +63,7 @@ fun ListeningStatsFullscreenOverlay(
     isPlaying: Boolean = false,
     onTogglePlayPause: (() -> Unit)? = null,
     onPlaySongs: (List<Song>, Int) -> Unit,
+    onOpenSong: (Song) -> Unit,
     onOpenArtist: (String) -> Unit,
     onOpenAlbum: (AlbumGroup) -> Unit,
     onOpenSongsTab: () -> Unit = {},
@@ -363,7 +364,6 @@ fun ListeningStatsFullscreenOverlay(
                         trackNumber = index + 1,
                         isCurrent = isSongCurrent,
                         isPlaying = isPlaying,
-                        onTogglePlayPause = if (isSongCurrent) onTogglePlayPause else null,
                         trailingContent = {
                             StatsPlayCountBadge(
                                 text = stringResource(R.string.plays_count_format, count),
@@ -371,7 +371,7 @@ fun ListeningStatsFullscreenOverlay(
                                 modifier = Modifier.padding(end = Dimens.Space8)
                             )
                         },
-                        onClick = { onPlaySongs(mostPlayedSongs, index) }
+                        onClick = { onOpenSong(song) }
                     )
                 }
             }
