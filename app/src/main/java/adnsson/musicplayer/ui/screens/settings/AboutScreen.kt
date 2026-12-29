@@ -1,7 +1,6 @@
 package adnsson.musicplayer.ui.screens.settings
 
 import adnsson.musicplayer.R
-import adnsson.musicplayer.ui.components.animation.EdgeToEdgePredictiveOverlay
 import adnsson.musicplayer.ui.components.buttons.TopBarActionButton
 import adnsson.musicplayer.ui.components.settings.AboutRow
 import adnsson.musicplayer.ui.components.settings.UpdaterCard
@@ -12,8 +11,14 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.compose.BackHandler
+import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animate
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -222,14 +227,14 @@ fun AboutScreen(onBack: () -> Unit) {
     var showNoticesList by remember { mutableStateOf(false) }
     var document by remember { mutableStateOf<Pair<String, NoticeSource>?>(null) }
     val overlayVisible = showNoticesList || document != null
-    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
-    BackHandler(enabled = !overlayVisible, onBack = onBack)
+    val screenBack = predictiveBackSlide(enabled = !overlayVisible, onBack = onBack)
 
     fun link(url: String?): (() -> Unit)? =
         url?.let { { runCatching { uriHandler.openUri(it) }; Unit } }
 
     Scaffold(
+        modifier = screenBack,
         topBar = {
             TopAppBar(
                 title = {
@@ -363,16 +368,19 @@ fun AboutScreen(onBack: () -> Unit) {
         }
     }
 
-    if (overlayVisible) {
-        EdgeToEdgePredictiveOverlay(
-            onDismiss = {
+    // Simpan dokumen terakhir supaya isinya tidak berganti saat animasi keluar
+    var lastDocument by remember { mutableStateOf<Pair<String, NoticeSource>?>(null) }
+    if (overlayVisible) lastDocument = document
+    AnimatedVisibility(
+        visible = overlayVisible,
+        enter = slideInHorizontally(tween(280, easing = FastOutSlowInEasing)) { it },
+        exit = slideOutHorizontally(tween(230, easing = FastOutSlowInEasing)) { it }
+    ) {
+            val requestClose = {
                 document = null
                 showNoticesList = false
-            },
-            containerColor = MaterialTheme.colorScheme.surface,
-            slideTransition = true
-        ) { requestClose ->
-            val activeDoc = document
+            }
+            val activeDoc = lastDocument
             val headerTitle = activeDoc?.first ?: stringResource(R.string.about_notices)
 
             val handleBack: () -> Unit = {
@@ -383,14 +391,19 @@ fun AboutScreen(onBack: () -> Unit) {
                 }
             }
 
-            BackHandler(onBack = handleBack)
+            val backToList = activeDoc != null && showNoticesList
+            BackHandler(enabled = overlayVisible && backToList, onBack = handleBack)
+            val overlayBack = predictiveBackSlide(
+                enabled = overlayVisible && !backToList,
+                onBack = handleBack
+            )
 
             Scaffold(
+                modifier = overlayBack,
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 topBar = {
                     TopAppBar(
-                        windowInsets = WindowInsets(top = statusBarTop),
                         title = {
                             AnimatedContent(
                                 targetState = headerTitle,
@@ -513,8 +526,26 @@ fun AboutScreen(onBack: () -> Unit) {
                     }
                 }
             }
+    }
+}
+
+/** Layar ikut bergeser selama gesture back; kembali ke tempat kalau gesture dibatalkan. */
+@Composable
+private fun predictiveBackSlide(enabled: Boolean, onBack: () -> Unit): Modifier {
+    var progress by remember { mutableFloatStateOf(0f) }
+    val scope = rememberCoroutineScope()
+    PredictiveBackHandler(enabled = enabled) { events ->
+        try {
+            events.collect { progress = it.progress }
+            onBack()
+        } catch (e: CancellationException) {
+            scope.launch {
+                animate(progress, 0f) { value, _ -> progress = value }
+            }
+            throw e
         }
     }
+    return Modifier.graphicsLayer { translationX = progress * size.width * 0.85f }
 }
 
 @Composable

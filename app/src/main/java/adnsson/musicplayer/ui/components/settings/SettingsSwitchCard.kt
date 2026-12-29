@@ -5,7 +5,6 @@ import adnsson.musicplayer.util.GroupPosition
 import adnsson.musicplayer.util.groupCardShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -53,16 +52,7 @@ internal fun SettingsSwitchCard(
             Spacer(modifier = Modifier.width(Dimens.Space12))
             Switch(
                 checked = checked,
-                onCheckedChange = onCheckedChange,
-                thumbContent = if (checked) {
-                    {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(SwitchDefaults.IconSize)
-                        )
-                    }
-                } else null
+                onCheckedChange = onCheckedChange
             )
         }
     }
