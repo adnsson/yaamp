@@ -19,7 +19,12 @@ fun SettingsAndEqOverlays(app: AppController, data: AppData) {
         isTopMost = !app.nav.showStandaloneEqualizer && app.nav.selectedSongDetail == null,
         onDismiss = { app.nav.closeSettingsModal() }
     ) {
-        AppSettingsScreen(app, data, onBack = { app.nav.closeSettingsModal() })
+        AppSettingsScreen(
+            app = app,
+            data = data,
+            initialCategory = app.nav.initialSettingsCategory,
+            onBack = { app.nav.closeSettingsModal() }
+        )
     }
 
     EqualizerOverlay(app, data)

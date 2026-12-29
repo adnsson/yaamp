@@ -16,6 +16,7 @@ import adnsson.musicplayer.model.FolderGroup
 import adnsson.musicplayer.model.PlaylistEntity
 import adnsson.musicplayer.model.SearchFilter
 import adnsson.musicplayer.model.SearchHistoryEntry
+import adnsson.musicplayer.model.SearchHistoryItemType
 import adnsson.musicplayer.model.Song
 import adnsson.musicplayer.ui.components.feedback.ScallopEmptyStateBadge
 import adnsson.musicplayer.ui.components.library.InlineLibrarySearchBar
@@ -144,7 +145,23 @@ fun HomeSearchResults(
                 if (searchHistoryEntries.isNotEmpty()) onRecordClickedSearchHistory(selected)
             },
             onFallback = { onSearchQueryChange(entry.title.ifBlank { entry.query }) },
-            onPlaySongs = onPlaySongs,
+            // Antrean hanya berisi lagu di riwayat, bukan seluruh pustaka.
+            onPlaySongs = { library, index ->
+                val picked = library[index]
+                val queue = historySections
+                    .firstOrNull { it.type == SearchHistoryItemType.SONG }
+                    ?.entries.orEmpty()
+                    .mapNotNull { item ->
+                        library.firstOrNull {
+                            it.title.trim().equals(item.title.trim(), ignoreCase = true) &&
+                                (item.subtitle.isBlank() ||
+                                    it.artist.trim().equals(item.subtitle.trim(), ignoreCase = true))
+                        }
+                    }
+                    .distinctBy { it.id }
+                val position = queue.indexOfFirst { it.id == picked.id }
+                if (position >= 0) onPlaySongs(queue, position) else onPlaySongs(listOf(picked), 0)
+            },
             onOpenArtist = onOpenArtist,
             onOpenAlbum = onOpenAlbum,
             onOpenFolder = onOpenFolder,
@@ -187,6 +204,7 @@ fun HomeSearchResults(
                 searchHistoryList(
                     historySections = historySections,
                     hasStoredEntries = searchHistoryEntries.isNotEmpty(),
+                    librarySongs = librarySongs.ifEmpty { songs },
                     onOpen = { openHistoryEntry(it) },
                     onRemoveEntry = onRemoveSearchHistoryEntry,
                     onRemoveQuery = onRemoveSearchHistory,

@@ -1,5 +1,10 @@
 package adnsson.musicplayer.ui.components.library
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.foundation.layout.offset
@@ -54,6 +59,7 @@ fun LibraryTopTabHeader(
     tabs: List<LibraryTab>,
     onSelectTab: (LibraryTab) -> Unit,
     trailingActions: @Composable RowScope.() -> Unit,
+    onOpenTabSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val activeTitle = stringResource(selectedTab.labelRes())
@@ -72,7 +78,8 @@ fun LibraryTopTabHeader(
                 title = activeTitle,
                 selectedTab = selectedTab,
                 tabs = tabs,
-                onSelectTab = onSelectTab
+                onSelectTab = onSelectTab,
+                onOpenTabSettings = onOpenTabSettings
             )
 
             Spacer(modifier = Modifier.height(Dimens.Space8))
@@ -125,7 +132,8 @@ private fun LibraryTabTitleMenu(
     title: String,
     selectedTab: LibraryTab,
     tabs: List<LibraryTab>,
-    onSelectTab: (LibraryTab) -> Unit
+    onSelectTab: (LibraryTab) -> Unit,
+    onOpenTabSettings: () -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -159,6 +167,26 @@ private fun LibraryTabTitleMenu(
             ExpressiveActionBottomSheet(
                 title = stringResource(R.string.nav_library),
                 actions = actions,
+                titleAction = {
+                    Surface(
+                        onClick = {
+                            expanded = false
+                            onOpenTabSettings()
+                        },
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        modifier = Modifier.size(38.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Settings,
+                                contentDescription = stringResource(R.string.settings_title),
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.size(Dimens.Space20)
+                            )
+                        }
+                    }
+                },
                 onDismiss = { expanded = false }
             )
         }

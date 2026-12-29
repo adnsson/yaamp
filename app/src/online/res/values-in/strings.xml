@@ -1,14 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="btn_refresh">Refresh</string>
-    <string name="artist_bio_show_more">Selengkapnya...</string>
+    <!-- Common Actions -->
+    <string name="btn_refresh">Segarkan</string>
+
+    <!-- Artist Bio -->
+    <string name="artist_bio_show_more">Tampilkan lebih banyak...</string>
     <string name="artist_bio_source_wikipedia">Wikipedia</string>
-    <string name="lyrics_search_online">Cari lirik online</string>
+
+    <!-- Online Lyrics Search & Tagging -->
+    <string name="lyrics_search_online">Cari lirik daring</string>
     <string name="lyrics_choose_title">Pilih lirik</string>
     <string name="lyrics_searching">Mencari penyedia lirik…</string>
     <string name="lyrics_searching_provider">Mencari di %1$s…</string>
     <string name="lyrics_provider_empty">Lirik tidak ditemukan</string>
-    <string name="lyrics_synced_badge">LRC tersinkron</string>
+    <string name="lyrics_synced_badge">LRC tersinkronisasi</string>
     <string name="lyrics_lines_tap_preview">%1$d baris · Ketuk untuk pratinjau</string>
     <string name="lyrics_lines_count">%1$d baris</string>
     <string name="lyrics_synced_lines_format">%1$s · %2$d baris</string>
@@ -18,16 +23,20 @@
     <string name="cd_preview_lyrics">Pratinjau lirik</string>
     <string name="lyrics_copy_to_field">Salin ke kolom</string>
     <string name="lyrics_added_to_tag">Lirik ditambahkan ke kolom tag</string>
+
+    <!-- Tag Editor Online Match & Cover -->
     <string name="tag_cover_images">Gambar sampul</string>
     <string name="tag_manual_edit">Ketuk untuk edit manual</string>
     <string name="tag_manual_edit_hide">Sembunyikan edit manual</string>
-    <string name="tag_match_title">Kecocokan terbaik online</string>
+    <string name="tag_match_title">Hasil paling cocok</string>
     <string name="tag_match_searching">Mencari…</string>
     <string name="tag_match_retry">Coba lagi</string>
     <string name="tag_match_source">Sumber: %1$s</string>
-    <string name="tag_menu_refetch">Cari online lagi</string>
-    <string name="tag_not_found_in">Metadata tidak ditemukan di %1$s</string>
-    <string name="tag_matches_found">Hasil yang cocok</string>
-    <string name="tag_online_providers">penyedia online</string>
+    <string name="tag_menu_refetch">Cari daring lagi</string>
+    <string name="tag_not_found_in">Tidak ada metadata ditemukan di %1$s</string>
+    <string name="tag_matches_found">Kecocokan ditemukan</string>
+    <string name="tag_online_providers">penyedia daring</string>
+
+    <!-- Backup -->
     <string name="backup_cat_artists_desc">Biografi dan foto artis</string>
 </resources>

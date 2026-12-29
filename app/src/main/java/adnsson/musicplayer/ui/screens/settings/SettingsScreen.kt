@@ -1,5 +1,15 @@
 package adnsson.musicplayer.ui.screens.settings
 
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.mutableFloatStateOf
+import adnsson.musicplayer.ui.components.settings.SettingsSpotlight
 import adnsson.musicplayer.ui.components.settings.LibraryTabsChipCard
 import adnsson.musicplayer.model.LibraryTab
 import androidx.compose.material.icons.rounded.Security
@@ -35,6 +45,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +63,7 @@ enum class SettingsCategory {
     STORAGE,
     EQUALIZER,
     LYRICS,
+    LIBRARY_TABS,
     BACKUP_RESTORE
 }
 
@@ -105,15 +117,29 @@ fun SettingsScreen(
         rememberTopAppBarState()
     )
 
-    var appearanceExpanded by remember { mutableStateOf(false) }
+    var appearanceExpanded by remember {
+        mutableStateOf(
+            initialCategory == SettingsCategory.LYRICS || initialCategory == SettingsCategory.LIBRARY_TABS
+        )
+    }
     var playbackExpanded by remember { mutableStateOf(false) }
     var gestureExpanded by remember { mutableStateOf(false) }
     var storageExpanded by remember { mutableStateOf(false) }
     var backupRestoreExpanded by remember { mutableStateOf(false) }
+    var showAbout by rememberSaveable { mutableStateOf(false) }
+    var spotlight by remember(initialCategory) { mutableStateOf(initialCategory) }
+    var viewportTopPx by remember { mutableFloatStateOf(0f) }
+    val collapseTopBar: suspend (AnimationSpec<Float>) -> Unit = { motion ->
+        animate(
+            initialValue = scrollBehavior.state.heightOffset,
+            targetValue = scrollBehavior.state.heightOffsetLimit,
+            animationSpec = motion
+        ) { value, _ -> scrollBehavior.state.heightOffset = value }
+    }
 
     LaunchedEffect(initialCategory) {
         when (initialCategory) {
-            SettingsCategory.APPEARANCE, SettingsCategory.LYRICS -> {
+            SettingsCategory.APPEARANCE, SettingsCategory.LYRICS, SettingsCategory.LIBRARY_TABS -> {
                 appearanceExpanded = true
             }
             SettingsCategory.PLAYBACK, SettingsCategory.EQUALIZER -> {
@@ -132,6 +158,7 @@ fun SettingsScreen(
         }
     }
 
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
@@ -168,6 +195,7 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = padding.calculateTopPadding())
+                .onGloballyPositioned { viewportTopPx = it.positionInRoot().y }
                 .verticalScroll(scrollState)
                 .padding(horizontal = Dimens.Space16, vertical = Dimens.Space8)
         ) {
@@ -203,7 +231,15 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(Dimens.Space2))
 
-                LibraryTabsChipCard(hiddenLibraryTabs, onUpdateHiddenLibraryTabs)
+                SettingsSpotlight(
+                    active = spotlight == SettingsCategory.LIBRARY_TABS,
+                    scrollState = scrollState,
+                    viewportTopPx = { viewportTopPx },
+                    collapseTopBar = collapseTopBar,
+                    onDone = { spotlight = null }
+                ) {
+                    LibraryTabsChipCard(hiddenLibraryTabs, onUpdateHiddenLibraryTabs)
+                }
 
                 Spacer(modifier = Modifier.height(Dimens.Space2))
 
@@ -221,69 +257,77 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(Dimens.Space2))
 
-                Surface(
-                    shape = groupCardShape(GroupPosition.MIDDLE),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth()
+                SettingsSpotlight(
+                    active = spotlight == SettingsCategory.LYRICS,
+                    scrollState = scrollState,
+                    viewportTopPx = { viewportTopPx },
+                    collapseTopBar = collapseTopBar,
+                    onDone = { spotlight = null }
                 ) {
-                    Column(modifier = Modifier.padding(Dimens.Space16)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = stringResource(R.string.setting_lyric_size_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                text = "${lyricSettings.fontSizeSp.roundToInt()} sp",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.SemiBold
+                    Surface(
+                        shape = groupCardShape(GroupPosition.MIDDLE),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(Dimens.Space16)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = stringResource(R.string.setting_lyric_size_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    text = "${lyricSettings.fontSizeSp.roundToInt()} sp",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(Dimens.Space6))
+                            Slider(
+                                value = lyricSettings.fontSizeSp,
+                                onValueChange = { onUpdateLyricSettings(lyricSettings.copy(fontSizeSp = it)) },
+                                valueRange = 14f..32f
                             )
                         }
-                        Spacer(modifier = Modifier.height(Dimens.Space6))
-                        Slider(
-                            value = lyricSettings.fontSizeSp,
-                            onValueChange = { onUpdateLyricSettings(lyricSettings.copy(fontSizeSp = it)) },
-                            valueRange = 14f..32f
-                        )
                     }
+
+                    Spacer(modifier = Modifier.height(Dimens.Space2))
+
+                    SettingsSegmentedOptionCard(
+                        title = stringResource(R.string.setting_lyric_align_title),
+                        subtitle = stringResource(R.string.setting_lyric_align_desc),
+                        options = listOf(
+                            Triple(LyricAlignment.LEFT, stringResource(R.string.setting_lyric_align_left), Icons.AutoMirrored.Rounded.FormatAlignLeft),
+                            Triple(LyricAlignment.CENTER, stringResource(R.string.setting_lyric_align_center), Icons.Rounded.FormatAlignCenter),
+                            Triple(LyricAlignment.RIGHT, stringResource(R.string.setting_lyric_align_right), Icons.AutoMirrored.Rounded.FormatAlignRight)
+                        ),
+                        selectedValue = lyricSettings.alignment,
+                        onSelectValue = { onUpdateLyricSettings(lyricSettings.copy(alignment = it)) },
+                        position = GroupPosition.MIDDLE
+                    )
+
+                    Spacer(modifier = Modifier.height(Dimens.Space2))
+
+                    SettingsSwitchCard(
+                        title = stringResource(R.string.setting_lyric_keep_screen_title),
+                        subtitle = stringResource(R.string.setting_lyric_keep_screen_desc),
+                        checked = lyricSettings.keepScreenOn,
+                        onCheckedChange = { onUpdateLyricSettings(lyricSettings.copy(keepScreenOn = it)) },
+                        position = GroupPosition.MIDDLE
+                    )
+
+                    Spacer(modifier = Modifier.height(Dimens.Space2))
+
+                    SettingsSwitchCard(
+                        title = stringResource(R.string.setting_lyric_controls_title),
+                        subtitle = stringResource(R.string.setting_lyric_controls_desc),
+                        checked = lyricSettings.showPlaybackControls,
+                        onCheckedChange = { onUpdateLyricSettings(lyricSettings.copy(showPlaybackControls = it)) },
+                        position = GroupPosition.MIDDLE
+                    )
                 }
-
-                Spacer(modifier = Modifier.height(Dimens.Space2))
-
-                SettingsSegmentedOptionCard(
-                    title = stringResource(R.string.setting_lyric_align_title),
-                    subtitle = stringResource(R.string.setting_lyric_align_desc),
-                    options = listOf(
-                        Triple(LyricAlignment.LEFT, stringResource(R.string.setting_lyric_align_left), Icons.AutoMirrored.Rounded.FormatAlignLeft),
-                        Triple(LyricAlignment.CENTER, stringResource(R.string.setting_lyric_align_center), Icons.Rounded.FormatAlignCenter),
-                        Triple(LyricAlignment.RIGHT, stringResource(R.string.setting_lyric_align_right), Icons.AutoMirrored.Rounded.FormatAlignRight)
-                    ),
-                    selectedValue = lyricSettings.alignment,
-                    onSelectValue = { onUpdateLyricSettings(lyricSettings.copy(alignment = it)) },
-                    position = GroupPosition.MIDDLE
-                )
-
-                Spacer(modifier = Modifier.height(Dimens.Space2))
-
-                SettingsSwitchCard(
-                    title = stringResource(R.string.setting_lyric_keep_screen_title),
-                    subtitle = stringResource(R.string.setting_lyric_keep_screen_desc),
-                    checked = lyricSettings.keepScreenOn,
-                    onCheckedChange = { onUpdateLyricSettings(lyricSettings.copy(keepScreenOn = it)) },
-                    position = GroupPosition.MIDDLE
-                )
-
-                Spacer(modifier = Modifier.height(Dimens.Space2))
-
-                SettingsSwitchCard(
-                    title = stringResource(R.string.setting_lyric_controls_title),
-                    subtitle = stringResource(R.string.setting_lyric_controls_desc),
-                    checked = lyricSettings.showPlaybackControls,
-                    onCheckedChange = { onUpdateLyricSettings(lyricSettings.copy(showPlaybackControls = it)) },
-                    position = GroupPosition.MIDDLE
-                )
             }
 
             CollapsibleCategoryCard(
@@ -427,7 +471,7 @@ fun SettingsScreen(
                 title = stringResource(R.string.settings_category_backup),
                 summary = stringResource(R.string.settings_category_backup_summary),
                 icon = Icons.Rounded.SettingsBackupRestore,
-                position = GroupPosition.BOTTOM,
+                position = GroupPosition.MIDDLE,
                 expanded = backupRestoreExpanded,
                 onToggleExpand = { backupRestoreExpanded = !backupRestoreExpanded }
             ) {
@@ -436,12 +480,30 @@ fun SettingsScreen(
                     statusText = backupRestoreStatus,
                     onExportToUri = onExportBackup,
                     onRestoreFromUri = onRestoreBackup,
-                    position = GroupPosition.BOTTOM
+                    position = GroupPosition.MIDDLE
                 )
             }
 
+            CollapsibleCategoryCard(
+                title = stringResource(R.string.settings_category_about),
+                summary = stringResource(R.string.settings_category_about_summary),
+                icon = Icons.Rounded.Info,
+                position = GroupPosition.BOTTOM,
+                expanded = false,
+                onToggleExpand = { showAbout = true },
+                navigates = true
+            ) {}
+
             Spacer(modifier = Modifier.height(36.dp))
         }
+    }
+    AnimatedVisibility(
+        visible = showAbout,
+        enter = slideInHorizontally(tween(300)) { it },
+        exit = slideOutHorizontally(tween(300)) { it }
+    ) {
+        AboutScreen(onBack = { showAbout = false })
+    }
     }
 }
 

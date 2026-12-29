@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Common Actions -->
     <string name="btn_refresh">Refresh</string>
+
+    <!-- Artist Bio -->
     <string name="artist_bio_show_more">Show more...</string>
     <string name="artist_bio_source_wikipedia">Wikipedia</string>
+
+    <!-- Online Lyrics Search & Tagging -->
     <string name="lyrics_search_online">Search lyrics online</string>
     <string name="lyrics_choose_title">Choose lyrics</string>
     <string name="lyrics_searching">Searching lyrics providers…</string>
@@ -18,6 +23,8 @@
     <string name="cd_preview_lyrics">Preview lyrics</string>
     <string name="lyrics_copy_to_field">Copy to field</string>
     <string name="lyrics_added_to_tag">Lyrics added to tag field</string>
+
+    <!-- Tag Editor Online Match & Cover -->
     <string name="tag_cover_images">Cover images</string>
     <string name="tag_manual_edit">Tap to manual edit</string>
     <string name="tag_manual_edit_hide">Hide manual edit</string>
@@ -29,5 +36,7 @@
     <string name="tag_not_found_in">No metadata found on %1$s</string>
     <string name="tag_matches_found">Matches found</string>
     <string name="tag_online_providers">online providers</string>
+
+    <!-- Backup -->
     <string name="backup_cat_artists_desc">Biographies and artist photos</string>
 </resources>

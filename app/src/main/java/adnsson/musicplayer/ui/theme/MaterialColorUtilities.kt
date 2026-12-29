@@ -320,12 +320,15 @@ internal class McuTonalSpotPalettes(seedArgb: Int) {
     val neutralVariant: McuTonalPalette
 
     init {
-        val (hue, _, _) = McuHct.fromArgb(seedArgb)
-        primary = McuTonalPalette(hue, 36.0)
-        secondary = McuTonalPalette(hue, 16.0)
-        tertiary = McuTonalPalette(McuColor.sanitizeDegrees(hue + 60.0), 24.0)
-        neutral = McuTonalPalette(hue, 6.0)
-        neutralVariant = McuTonalPalette(hue, 8.0)
+        val (hue, seedChroma, _) = McuHct.fromArgb(seedArgb)
+        // Benih abu-abu menghasilkan skema netral tanpa rona.
+        val gray = seedChroma < 5.0
+        fun palette(h: Double, chroma: Double) = McuTonalPalette(h, if (gray) 0.0 else chroma)
+        primary = palette(hue, 36.0)
+        secondary = palette(hue, 16.0)
+        tertiary = palette(McuColor.sanitizeDegrees(hue + 60.0), 24.0)
+        neutral = palette(hue, 6.0)
+        neutralVariant = palette(hue, 8.0)
     }
 }
 

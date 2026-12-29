@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 internal fun LazyListScope.searchHistoryList(
     historySections: List<HistoryCategorySection>,
     hasStoredEntries: Boolean,
+    librarySongs: List<Song>,
     onOpen: (SearchHistoryEntry) -> Unit,
     onRemoveEntry: (SearchHistoryEntry) -> Unit,
     onRemoveQuery: (String) -> Unit,
@@ -123,8 +124,12 @@ internal fun LazyListScope.searchHistoryList(
                 }
 
                 if (section.type == SearchHistoryItemType.SONG) {
-                    val historySong = remember(entry, section.type, idx) {
-                        Song(
+                    val historySong = remember(entry, section.type, idx, librarySongs) {
+                        librarySongs.firstOrNull {
+                            it.title.trim().equals(entry.title.trim(), ignoreCase = true) &&
+                                (entry.subtitle.isBlank() ||
+                                    it.artist.trim().equals(entry.subtitle.trim(), ignoreCase = true))
+                        } ?: Song(
                             id = -(section.type.ordinal * 10_000L + idx.toLong() + 1L),
                             title = entry.title,
                             artist = entry.subtitle.ifBlank { entry.title },

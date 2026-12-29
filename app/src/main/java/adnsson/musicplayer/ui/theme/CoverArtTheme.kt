@@ -1,9 +1,10 @@
 package adnsson.musicplayer.ui.theme
 
+import adnsson.musicplayer.data.artwork.ArtworkResolver
 import android.content.Context
 import android.content.SharedPreferences
-import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
+import android.util.LruCache
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.ColorScheme
@@ -19,16 +20,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.palette.graphics.Palette
-import coil.imageLoader
-import coil.request.ImageRequest
-import coil.request.SuccessResult
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /** Durasi transisi warna tema saat lagu berganti; 0 = langsung berganti tanpa animasi. */
 private const val COVER_THEME_TRANSITION_MS = 450
-
-private const val NO_SEED = 0
 
 @Composable
 fun rememberBooleanPref(prefs: SharedPreferences, key: String, default: Boolean): State<Boolean> {
@@ -55,7 +52,6 @@ fun rememberCoverArtColorScheme(
     fallback: ColorScheme
 ): ColorScheme {
     val context = LocalContext.current
-    val seedCache = remember { HashMap<String, Int>() }
     val coverScheme = remember { mutableStateOf<ColorScheme?>(null) }
     val artKey = albumArtUri?.toString()
 
@@ -64,13 +60,8 @@ fun rememberCoverArtColorScheme(
             coverScheme.value = null
             return@LaunchedEffect
         }
-        val seed = seedCache[artKey] ?: (extractCoverSeed(context, albumArtUri) ?: NO_SEED)
-            .also { seedCache[artKey] = it }
-        coverScheme.value = if (seed == NO_SEED) {
-            null
-        } else {
-            withContext(Dispatchers.Default) { coverArtColorScheme(seed, isDark) }
-        }
+        val seed = CoverSeed.load(context, albumArtUri, onUnavailable = { coverScheme.value = null })
+        coverScheme.value = seed?.let { withContext(Dispatchers.Default) { coverArtColorScheme(it, isDark) } }
     }
 
     val target = coverScheme.value ?: fallback
@@ -97,23 +88,53 @@ fun rememberCoverArtColorScheme(
     return if (t >= 1f) to.value else from.value.lerpTo(to.value, t)
 }
 
-private suspend fun extractCoverSeed(context: Context, albumArtUri: Uri): Int? =
-    withContext(Dispatchers.Default) {
-        runCatching {
-            val request = ImageRequest.Builder(context)
-                .data(albumArtUri)
-                .size(128)
-                .allowHardware(false)
-                .build()
-            val result = context.imageLoader.execute(request) as? SuccessResult
-                ?: return@runCatching null
-            val bitmap = (result.drawable as? BitmapDrawable)?.bitmap ?: return@runCatching null
-            val palette = Palette.from(bitmap).maximumColorCount(64).generate()
-            McuScore.pickSeed(palette.swatches.map { it.rgb or (0xFF shl 24) to it.population })
-        }.getOrNull()
+/** Warna benih sampul, dipakai bersama oleh tema dan indikator lagu yang sedang diputar. */
+internal object CoverSeed {
+    /** Benih netral untuk sampul hitam putih. */
+    private const val GRAY_SEED = 0xFF808080.toInt()
+    private const val MIN_COLOR_CHROMA = 10.0
+    private const val MIN_COLOR_SHARE = 0.01
+    private val RETRY_DELAYS_MS = longArrayOf(500L, 1500L, 3000L, 6000L)
+    private val cache = LruCache<String, Int>(96)
+
+    fun peek(uri: Uri): Int? = cache.get(uri.toString())
+
+    /**
+     * Null bila sampul belum bisa dimuat. Kegagalan memuat tidak disimpan, karena saat
+     * aplikasi baru dibuka indeks artwork bisa belum siap; karena itu dicoba ulang beberapa kali.
+     */
+    suspend fun load(context: Context, uri: Uri, onUnavailable: () -> Unit = {}): Int? {
+        cache.get(uri.toString())?.let { return it }
+        var seed = extract(context, uri)
+        var attempt = 0
+        while (seed == null && attempt < RETRY_DELAYS_MS.size) {
+            onUnavailable()
+            delay(RETRY_DELAYS_MS[attempt++])
+            seed = extract(context, uri)
+        }
+        if (seed != null) cache.put(uri.toString(), seed)
+        return seed
     }
 
-private fun coverArtColorScheme(seed: Int, dark: Boolean): ColorScheme {
+    /** Dibaca langsung dari sumbernya, tanpa cache gambar yang juga dipakai daftar lagu. */
+    private suspend fun extract(context: Context, uri: Uri): Int? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val bitmap = ArtworkResolver.loadBitmap(context, uri, 128) ?: return@runCatching null
+                // Filter bawaan Palette membuang cokelat, jingga, dan warna kulit.
+                val palette = Palette.from(bitmap).clearFilters().maximumColorCount(64).generate()
+                val colors = palette.swatches.map { it.rgb or (0xFF shl 24) to it.population }
+                val colorful = colors.filter { McuHct.fromArgb(it.first).second >= MIN_COLOR_CHROMA }
+                if (colorful.sumOf { it.second } < colors.sumOf { it.second } * MIN_COLOR_SHARE) {
+                    GRAY_SEED
+                } else {
+                    McuScore.pickSeed(colors) ?: GRAY_SEED
+                }
+            }.getOrNull()
+        }
+}
+
+internal fun coverArtColorScheme(seed: Int, dark: Boolean): ColorScheme {
     val p = McuTonalSpotPalettes(seed)
     fun primary(tone: Int) = Color(p.primary.tone(tone))
     fun secondary(tone: Int) = Color(p.secondary.tone(tone))

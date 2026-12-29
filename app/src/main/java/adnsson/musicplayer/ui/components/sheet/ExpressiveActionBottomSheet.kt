@@ -48,7 +48,8 @@ data class SheetMenuAction(
 fun ExpressiveActionBottomSheet(
     actions: List<SheetMenuAction>,
     onDismiss: () -> Unit,
-    title: String? = null
+    title: String? = null,
+    titleAction: (@Composable () -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -73,13 +74,21 @@ fun ExpressiveActionBottomSheet(
                 .padding(bottom = Dimens.Space24)
         ) {
             if (!title.isNullOrBlank()) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = Dimens.Space4, vertical = Dimens.Space4)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = Dimens.Space4, vertical = Dimens.Space4)
+                    )
+                    titleAction?.invoke()
+                }
                 Spacer(modifier = Modifier.height(Dimens.Space12))
             }
 

@@ -1,5 +1,6 @@
 package adnsson.musicplayer.app
 
+import adnsson.musicplayer.ui.screens.settings.SettingsCategory
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.tween
@@ -161,7 +162,7 @@ fun RootScaffold(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(bottom = 80.dp)
+                            .padding(bottom = innerPadding.calculateBottomPadding())
                     ) {
                         AppSettingsScreen(app, data) {
                             app.scope.launch { pagers.root.animateScrollToPage(RootTab.HOME.ordinal) }
@@ -204,6 +205,9 @@ private fun RootTopBar(
             LibraryTopTabHeader(
                 selectedTab = activeLibraryTab,
                 tabs = pagers.libraryTabs,
+                onOpenTabSettings = {
+                    app.nav.openSettings(SettingsCategory.LIBRARY_TABS, returnToLyrics = false)
+                },
                 onSelectTab = { targetTab ->
                     val idx = pagers.libraryTabs.indexOf(targetTab)
                     if (idx >= 0) {

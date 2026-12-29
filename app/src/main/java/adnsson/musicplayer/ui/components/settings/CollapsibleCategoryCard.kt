@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -38,6 +39,7 @@ internal fun CollapsibleCategoryCard(
     position: GroupPosition,
     expanded: Boolean,
     onToggleExpand: () -> Unit,
+    navigates: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val chevronRotation by animateFloatAsState(
@@ -105,7 +107,8 @@ internal fun CollapsibleCategoryCard(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                            imageVector = if (navigates) Icons.AutoMirrored.Rounded.KeyboardArrowRight
+                            else Icons.Rounded.KeyboardArrowDown,
                             contentDescription = if (expanded) stringResource(R.string.collapse_section) else stringResource(R.string.cd_expand),
                             modifier = Modifier
                                 .size(Dimens.Space20)

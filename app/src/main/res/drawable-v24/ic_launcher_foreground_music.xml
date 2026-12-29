@@ -1,45 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-     SPDX-FileCopyrightText: The LineageOS Project
-     SPDX-License-Identifier: Apache-2.0
--->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group>
-        <clip-path android:pathData="M0,0h108v108h-108z" />
+    <group
+        android:scaleX="1.15"
+        android:scaleY="1.15"
+        android:translateX="25.8"
+        android:translateY="27.5">
         <path
             android:fillColor="#213670"
-            android:pathData="M45,63V44C45,39.582 48.582,36 53,36H67C71.418,36 75,39.582 75,44V63H71V48C71,45.791 69.209,44 67,44H53C50.791,44 49,45.791 49,48V63Z" />
-        <group>
-            <clip-path android:pathData="M45,63V44C45,39.582 48.582,36 53,36H67C71.418,36 75,39.582 75,44V63H71V48C71,45.791 69.209,44 67,44H53C50.791,44 49,45.791 49,48V63Z" />
-            <path
-                android:fillColor="#132857"
-                android:pathData="M28.5,63a11.5,11.5 0,1 0,23.0 0a11.5,11.5 0,1 0,-23.0 0ZM54.5,63a11.5,11.5 0,1 0,23.0 0a11.5,11.5 0,1 0,-23.0 0Z" />
-        </group>
+            android:pathData="M29,4H38C39.1,4 40,4.9 40,6V10C40,11.1 39.1,12 38,12H29Z" />
+        <path
+            android:fillColor="#132857"
+            android:pathData="M29,4H31.5V12H29Z" />
         <path
             android:fillColor="#216BE6"
-            android:pathData="M31,63a9,9 0,1 0,18 0a9,9 0,1 0,-18 0ZM57,63a9,9 0,1 0,18 0a9,9 0,1 0,-18 0Z" />
-        <path
-            android:fillAlpha="0.6"
-            android:pathData="M28.54,28.54m-72,0a72,72 0,1 1,144 0a72,72 0,1 1,-144 0">
-            <aapt:attr name="android:fillColor">
-                <gradient
-                    android:centerX="28.54"
-                    android:centerY="28.54"
-                    android:gradientRadius="72"
-                    android:type="radial">
-                    <item
-                        android:color="#19FFFFFF"
-                        android:offset="0" />
-                    <item
-                        android:color="#00FFFFFF"
-                        android:offset="1" />
-                </gradient>
-            </aapt:attr>
-        </path>
+            android:pathData="M29,4H27C24.79,4 23,5.79 23,8V22.84C21.79,22.3 20.43,22 19,22C13.48,22 9,26.48 9,32C9,37.52 13.48,42 19,42C24.52,42 29,37.52 29,32Z" />
     </group>
 </vector>

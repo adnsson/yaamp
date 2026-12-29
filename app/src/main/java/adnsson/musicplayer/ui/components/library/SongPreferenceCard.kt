@@ -7,14 +7,14 @@ import adnsson.musicplayer.ui.components.player.MiniEqualizerVisualizer
 import adnsson.musicplayer.ui.components.sheet.ExpressiveActionBottomSheet
 import adnsson.musicplayer.ui.components.sheet.SheetMenuAction
 import adnsson.musicplayer.R
-import adnsson.musicplayer.data.artwork.ArtworkResolver
 import adnsson.musicplayer.data.audio.AudioQualityIndex
 import adnsson.musicplayer.data.audio.AudioQualityTier
 import adnsson.musicplayer.model.Song
 import adnsson.musicplayer.ui.theme.Dimens
 import adnsson.musicplayer.util.GroupPosition
 import android.net.Uri
-import android.util.LruCache
+import adnsson.musicplayer.ui.theme.CoverSeed
+import adnsson.musicplayer.ui.theme.coverArtColorScheme
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -68,7 +68,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -78,16 +77,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.palette.graphics.Palette
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import coil.size.Size
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 val LocalOpenSongDetail = compositionLocalOf<((Song) -> Unit)?> { null }
 
-private val coverSwatchCache = LruCache<Long, Int>(48)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -122,44 +117,19 @@ fun SongPreferenceCard(
     val isDark = isSystemInDarkTheme()
     val openSongDetail = LocalOpenSongDetail.current
 
-    var extractedCoverColor by remember(song.id, isCurrent) {
-        mutableStateOf(
-            if (isCurrent) coverSwatchCache.get(song.id)?.let { Color(it) } else null
-        )
-    }
-
     val qualityTier by remember(song.id, song.bitrate, song.sizeBytes, song.mimeType) {
         derivedStateOf { AudioQualityIndex.tierFor(song) }
     }
 
-    LaunchedEffect(isCurrent, song.id, song.albumArtUri, song.filePath, song.sizeBytes) {
-        if (isCurrent && extractedCoverColor == null && song.albumArtUri != Uri.EMPTY) {
-            val cached = coverSwatchCache.get(song.id)
-            if (cached != null) {
-                extractedCoverColor = Color(cached)
-            } else {
-                val color = withContext(Dispatchers.IO) {
-                    try {
-                        val bmp = ArtworkResolver.loadBitmap(context, song.albumArtUri, 192)
-                        val swatch = bmp?.takeIf { !it.isRecycled }?.let { validBmp ->
-                            val palette = Palette.from(validBmp).maximumColorCount(6).generate()
-                            palette.vibrantSwatch ?: palette.dominantSwatch ?: palette.mutedSwatch
-                        }
-                        if (swatch != null) {
-                            coverSwatchCache.put(song.id, swatch.rgb)
-                            Color(swatch.rgb)
-                        } else null
-                    } catch (e: Exception) {
-                        android.util.Log.w("MusicPlayer.SongPreferenceCard", "Handled exception", e)
-                        null
-                    }
-                }
-                if (color != null) {
-                    extractedCoverColor = color
-                }
-            }
+    var coverSeed by remember(isCurrent, song.albumArtUri) {
+        mutableStateOf(if (isCurrent) CoverSeed.peek(song.albumArtUri) else null)
+    }
+    LaunchedEffect(isCurrent, song.albumArtUri) {
+        if (isCurrent && song.albumArtUri != Uri.EMPTY) {
+            coverSeed = CoverSeed.load(context, song.albumArtUri)
         }
     }
+    val coverScheme = remember(coverSeed, isDark) { coverSeed?.let { coverArtColorScheme(it, isDark) } }
 
     val targetTopStart = if (isCurrent) 34.dp else when (position) {
         GroupPosition.SINGLE, GroupPosition.TOP -> Dimens.Space20
@@ -202,17 +172,8 @@ fun SongPreferenceCard(
             onSelect != null
         )
 
-    val dynamicCurrentBg = extractedCoverColor?.let { raw ->
-        if (isDark) {
-            lerp(MaterialTheme.colorScheme.surfaceContainerHigh, raw, 0.36f)
-        } else {
-            lerp(MaterialTheme.colorScheme.surfaceContainerLow, raw, 0.24f)
-        }
-    }
-
-    val dynamicAccentTint = extractedCoverColor?.let { raw ->
-        if (isDark) lerp(raw, Color.White, 0.42f) else lerp(raw, Color.Black, 0.35f)
-    }
+    val dynamicCurrentBg = coverScheme?.secondaryContainer
+    val dynamicAccentTint = coverScheme?.primary
 
     val resolvedContainerColor = when {
         isSelected -> MaterialTheme.colorScheme.primaryContainer
@@ -325,7 +286,7 @@ fun SongPreferenceCard(
                 }
                 val artRevision = LocalArtworkRevision.current
                 val artCacheKey = remember(song.id, song.albumArtUri, song.filePath, song.sizeBytes, artPx, artRevision) {
-                    "song_art_${song.id}_${song.filePath.hashCode()}_${song.sizeBytes}_${artPx}_$artRevision"
+                    "song_art_${song.id}_${song.filePath.hashCode()}_${song.sizeBytes}_${song.albumArtUri.hashCode()}_${artPx}_$artRevision"
                 }
                 AsyncImage(
                     model = remember(context, song.albumArtUri, artCacheKey, artPx) {

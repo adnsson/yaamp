@@ -63,6 +63,8 @@ android {
         versionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = System.getenv("APP_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.0"
 
+        resValue("string", "github_repo", System.getenv("GITHUB_REPOSITORY") ?: "")
+
         vectorDrawables {
             useSupportLibrary = true
         }
@@ -115,6 +117,7 @@ android {
 
     buildFeatures {
         compose = true
+        resValues = true
     }
 
     packaging {

@@ -74,5 +74,5 @@ lint/reports/
 #script
 /*.py
 /*.sh
-/*.md
+PROJECT_MAP.md
 keystore.b64

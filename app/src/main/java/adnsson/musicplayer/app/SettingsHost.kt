@@ -5,6 +5,7 @@ import adnsson.musicplayer.data.backup.BackupRestoreManager
 import adnsson.musicplayer.model.RootTab
 import adnsson.musicplayer.state.AppController
 import adnsson.musicplayer.state.AppData
+import adnsson.musicplayer.ui.screens.settings.SettingsCategory
 import adnsson.musicplayer.ui.screens.settings.SettingsScreen
 import adnsson.musicplayer.util.openAllFilesAccessSettings
 import android.content.Context
@@ -28,7 +29,12 @@ import androidx.lifecycle.LifecycleOwner
 import kotlinx.coroutines.launch
 
 @Composable
-fun AppSettingsScreen(app: AppController, data: AppData, onBack: () -> Unit) {
+fun AppSettingsScreen(
+    app: AppController,
+    data: AppData,
+    initialCategory: SettingsCategory? = null,
+    onBack: () -> Unit
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settings = app.settings
@@ -73,7 +79,7 @@ fun AppSettingsScreen(app: AppController, data: AppData, onBack: () -> Unit) {
     var backupRestoreStatus by remember { mutableStateOf<String?>(null) }
 
     SettingsScreen(
-        initialCategory = nav.initialSettingsCategory,
+        initialCategory = initialCategory,
         visibleHomeSections = settings.visibleHomeSections,
         onToggleHomeSection = { settings.toggleHomeSection(it) },
         blurEffectsEnabled = settings.blurEffectsEnabled,
