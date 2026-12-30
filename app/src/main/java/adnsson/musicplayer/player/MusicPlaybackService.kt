@@ -4,6 +4,9 @@ import adnsson.musicplayer.MainActivity
 import adnsson.musicplayer.data.artwork.ArtworkBitmapLoader
 import adnsson.musicplayer.player.audio.AudioEqualizerManager
 import adnsson.musicplayer.player.audio.VisualizerAudioSink
+import adnsson.musicplayer.player.extractor.ApeExtractor
+import adnsson.musicplayer.player.extractor.AsfExtractor
+import adnsson.musicplayer.player.extractor.WavPackExtractor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -587,13 +590,8 @@ class MusicPlaybackService : MediaSessionService() {
             list.addAll(DefaultExtractorsFactory().createExtractors())
             list.add(AiffExtractor())
             list.add(DsfExtractor())
-
-            try {
-                val clazz = Class.forName("androidx.media3.decoder.ffmpeg.FfmpegExtractor")
-                val ctor = clazz.getConstructor()
-                list.add(ctor.newInstance() as Extractor)
-            } catch (_: Throwable) {
-            }
+            // Di depan, agar sniffer bawaan (mis. MP3) tidak mengambil file ini.
+            list.addAll(0, listOf(ApeExtractor(), WavPackExtractor(), AsfExtractor()))
 
             list.toTypedArray()
         }

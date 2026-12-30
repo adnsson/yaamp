@@ -7,6 +7,7 @@ on:
     paths:
       - 'decent-player/libs/**'
       - 'app/**'
+      - 'ffmpeg/**'
       - 'build.gradle*'
       - 'settings.gradle*'
       - 'gradle/**'
@@ -88,6 +89,26 @@ jobs:
 
       - name: Install NDK
         run: echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973"
+
+      - name: Cache FFmpeg AAR
+        id: ffmpeg-cache
+        uses: actions/cache@v4
+        with:
+          path: app/ci-libs/media3-ffmpeg.aar
+          key: ffmpeg-aar-${{ hashFiles('ffmpeg/**') }}
+
+      - name: Build FFmpeg AAR
+        if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+        run: |
+          echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "cmake;3.22.1"
+          bash ffmpeg/build.sh
+
+      - name: Upload FFmpeg AAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-aar
+          path: app/ci-libs/media3-ffmpeg.aar
+          retention-days: 14
 
       - name: Build release APK
         env:

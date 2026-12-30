@@ -604,7 +604,7 @@ class AudioRepository(private val context: Context) {
     }
 
     private fun collectExtendedAudioFiles(rootDir: File, outFiles: MutableList<File>) {
-        val supportedExts = setOf("dsf", "aiff", "aif", "ape")
+        val supportedExts = setOf("dsf", "aiff", "aif", "ape", "wv", "wma")
         val skippedTopFolders = setOf(
             "Android", "DCIM", "Pictures", "Movies", "Alarms",
             "Notifications", "Ringtones", "Subtitles", "MIUI"

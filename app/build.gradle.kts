@@ -172,11 +172,11 @@ kotlin {
 
 dependencies {
     if (fromSource) {
-        // GitHub: decent-player dari source, FFmpeg dari Maven.
+        // GitHub: decent-player dari source, FFmpeg dari ffmpeg/build.sh.
         implementation(project(":decent-usb-audio-driver"))
         implementation(project(":decent-usb-audio-wrapper-media3"))
         implementation(project(":decent-media3-decoder-flac"))
-        implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1")
+        implementation(files("ci-libs/media3-ffmpeg.aar"))
     } else {
         // HP: semua AAR (termasuk FFmpeg) dari app/libs/.
         implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar"))))
