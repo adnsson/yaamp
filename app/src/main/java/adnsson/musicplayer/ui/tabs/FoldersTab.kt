@@ -1,31 +1,34 @@
 package adnsson.musicplayer.ui.tabs
 
-import androidx.compose.material.icons.rounded.DriveFileRenameOutline
-import adnsson.musicplayer.ui.components.sheet.NameInputSheet
-import adnsson.musicplayer.ui.components.feedback.lockTouches
 import adnsson.musicplayer.R
-import adnsson.musicplayer.data.audio.startsWith
 import adnsson.musicplayer.model.FolderGroup
 import adnsson.musicplayer.model.FolderSortOption
 import adnsson.musicplayer.model.PlaylistEntity
 import adnsson.musicplayer.model.SearchFilter
 import adnsson.musicplayer.model.Song
 import adnsson.musicplayer.ui.components.animation.appSlideContentTransform
-import adnsson.musicplayer.ui.components.buttons.LibraryCoupledActionButtons
 import adnsson.musicplayer.ui.components.detail.SongActionDialogs
+import adnsson.musicplayer.ui.components.feedback.lockTouches
 import adnsson.musicplayer.ui.components.library.DirectoryExplorerList
 import adnsson.musicplayer.ui.components.library.FoldersPathBar
 import adnsson.musicplayer.ui.components.library.FoldersSelectionBar
 import adnsson.musicplayer.ui.components.library.InlineLibrarySearchBar
 import adnsson.musicplayer.ui.components.library.SearchReveal
 import adnsson.musicplayer.ui.components.library.SongPreferenceCard
+import adnsson.musicplayer.ui.components.library.StorageVolumeEntry
+import adnsson.musicplayer.ui.components.library.VIRTUAL_STORAGE_ROOT
 import adnsson.musicplayer.ui.components.library.buildDirectoryContent
 import adnsson.musicplayer.ui.components.library.filterByKeyword
 import adnsson.musicplayer.ui.components.library.rememberHeaderEntrance
 import adnsson.musicplayer.ui.components.scroll.PillScrollbar
 import adnsson.musicplayer.ui.components.sheet.LibraryItemOptionsSheet
+import adnsson.musicplayer.ui.components.sheet.NameInputSheet
 import adnsson.musicplayer.ui.theme.Dimens
 import adnsson.musicplayer.util.dateAddedBucketLabel
+import android.content.Context
+import android.os.Build
+import android.os.Environment
+import android.os.storage.StorageManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -38,23 +41,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.rounded.DriveFileRenameOutline
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,29 +57,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import java.util.Locale
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val MUSIC_ROOT_REGEX = Regex(
-    pattern = """^(/storage/(?:emulated/[^/]+/|[^/]+/)?Music)(?:/.*)?$""",
-    option = RegexOption.IGNORE_CASE
-)
-
 private val INVALID_FOLDER_NAME_REGEX = Regex("""[\\/:*?"<>|\u0000]""")
+private val EXTERNAL_MOUNT_PREFIX_REGEX = Regex("""^/(?:storage|mnt/media_rw)/([^/]+)""")
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -127,30 +101,89 @@ fun FoldersTabContent(
     onTogglePlayPause: (() -> Unit)? = null,
     onRenameFolder: ((FolderGroup, String) -> Unit)? = null
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val header = rememberHeaderEntrance(isTabSelected)
     val headerOffsetDp = header.offsetDp
     val headerAlpha = header.alpha
 
-    val musicFolders = remember(folders) {
-        folders.mapNotNull { folder ->
-            val normalized = folder.path.trimEnd('/')
-            if (MUSIC_ROOT_REGEX.matches(normalized)) {
-                folder.copy(path = normalized)
-            } else {
-                null
+    val internalRootPath = remember {
+        @Suppress("DEPRECATION")
+        Environment.getExternalStorageDirectory().absolutePath.trimEnd('/')
+    }
+    val internalLabel = stringResource(R.string.internal_storage)
+    val externalFallbackLabel = stringResource(R.string.external_storage)
+
+    val normalizedFolders = remember(folders) {
+        folders.map { it.copy(path = it.path.trimEnd('/')) }
+    }
+
+    // Deteksi Internal Storage, SD Card, dan USB OTG yang tersedia & berisi lagu
+    val storageVolumes = remember(context, normalizedFolders, internalRootPath, internalLabel, externalFallbackLabel) {
+        detectAvailableStorageVolumes(
+            context = context,
+            folders = normalizedFolders,
+            internalRootPath = internalRootPath,
+            internalLabel = internalLabel,
+            externalFallbackLabel = externalFallbackLabel
+        )
+    }
+
+    val isMultiStorage = storageVolumes.size > 1
+    val effectiveRootPath = remember(storageVolumes, isMultiStorage, internalRootPath) {
+        if (isMultiStorage) {
+            VIRTUAL_STORAGE_ROOT
+        } else {
+            storageVolumes.firstOrNull()?.realPath ?: internalRootPath
+        }
+    }
+
+    val storageFolders = remember(normalizedFolders, storageVolumes) {
+        normalizedFolders.filter { folder ->
+            storageVolumes.any { vol ->
+                folder.path.equals(vol.realPath, ignoreCase = true) ||
+                    folder.path.startsWith("${vol.realPath}/", ignoreCase = true)
             }
         }
     }
 
-    val rootPath = remember(musicFolders) {
-        musicFolders
-            .mapNotNull { folder -> MUSIC_ROOT_REGEX.matchEntire(folder.path)?.groupValues?.get(1) }
-            .minByOrNull { it.length }
-            ?: "/storage/emulated/0/Music"
+    // Representasi virtual tiap storage saat berada di root multi-storage
+    val virtualVolumeFolders = remember(storageVolumes, storageFolders) {
+        if (storageVolumes.size <= 1) {
+            emptyList()
+        } else {
+            storageVolumes.map { vol ->
+                val volSongs = storageFolders
+                    .filter { f ->
+                        f.path.equals(vol.realPath, ignoreCase = true) ||
+                            f.path.startsWith("${vol.realPath}/", ignoreCase = true)
+                    }
+                    .flatMap { it.songs }
+                FolderGroup(
+                    name = vol.label,
+                    path = "$VIRTUAL_STORAGE_ROOT/${vol.label}",
+                    songs = volSongs,
+                    songCount = volSongs.size,
+                    coverUri = volSongs.firstOrNull { it.albumArtUri != null }?.albumArtUri
+                )
+            }
+        }
     }
 
-    var currentPath by rememberSaveable("folders_explorer_current_path") { mutableStateOf(rootPath) }
+
+    val virtualToRealRootMap = remember(storageVolumes) {
+        if (storageVolumes.size <= 1) {
+            emptyMap()
+        } else {
+            storageVolumes.associate { vol ->
+                "$VIRTUAL_STORAGE_ROOT/${vol.label}" to vol.realPath
+            }
+        }
+    }
+
+    var currentPath by rememberSaveable("folders_explorer_current_path") {
+        mutableStateOf(effectiveRootPath)
+    }
     var localFilterQuery by rememberSaveable("folders_local_filter") { mutableStateOf("") }
     var isNavigatingForward by remember { mutableStateOf(true) }
     var isFirstSortEffect by rememberSaveable("folders_sort_init") { mutableStateOf(true) }
@@ -164,7 +197,7 @@ fun FoldersTabContent(
     }
 
     val pathStates = remember {
-        mutableStateMapOf<String, LazyListState>().apply { this[rootPath] = listState }
+        mutableStateMapOf<String, LazyListState>().apply { this[effectiveRootPath] = listState }
     }
     val scrollPositions = remember { mutableStateMapOf<String, Pair<Int, Int>>() }
 
@@ -185,6 +218,22 @@ fun FoldersTabContent(
         }
     }
 
+    fun resolveParentPath(path: String): String {
+        if (!isMultiStorage) {
+            return path.substringBeforeLast('/').ifEmpty { effectiveRootPath }
+        }
+        val activeVol = storageVolumes.firstOrNull { vol ->
+            path.equals(vol.realPath, ignoreCase = true) ||
+                path.startsWith("${vol.realPath}/", ignoreCase = true)
+        } ?: return VIRTUAL_STORAGE_ROOT
+
+        return if (path.equals(activeVol.realPath, ignoreCase = true)) {
+            VIRTUAL_STORAGE_ROOT
+        } else {
+            path.substringBeforeLast('/').ifEmpty { activeVol.realPath }
+        }
+    }
+
     fun navigateForward(target: String) {
         saveCurrentScroll()
         selectedFolderPaths.clear()
@@ -201,14 +250,28 @@ fun FoldersTabContent(
         currentPath = target
     }
 
-    LaunchedEffect(rootPath) {
-        if (!currentPath.startsWith(rootPath, ignoreCase = true)) {
+    // Sinkronisasi saat SD card / USB OTG dipasang atau dilepas
+    LaunchedEffect(effectiveRootPath, storageVolumes) {
+        val isAtVirtualRoot = currentPath == VIRTUAL_STORAGE_ROOT
+        val isInsideAnyVolume = storageVolumes.any { vol ->
+            currentPath.equals(vol.realPath, ignoreCase = true) ||
+                currentPath.startsWith("${vol.realPath}/", ignoreCase = true)
+        }
+
+        val shouldResetToRoot = when {
+            isMultiStorage && currentPath.equals(internalRootPath, ignoreCase = true) -> true
+            !isMultiStorage && isAtVirtualRoot -> true
+            !isAtVirtualRoot && !isInsideAnyVolume -> true
+            else -> false
+        }
+
+        if (shouldResetToRoot) {
             pathStates.clear()
             scrollPositions.clear()
-            pathStates[rootPath] = listState
-            currentPath = rootPath
-        } else if (pathStates[rootPath] == null) {
-            pathStates[rootPath] = listState
+            pathStates[effectiveRootPath] = listState
+            currentPath = effectiveRootPath
+        } else if (pathStates[effectiveRootPath] == null) {
+            pathStates[effectiveRootPath] = listState
         }
     }
 
@@ -223,7 +286,7 @@ fun FoldersTabContent(
         }
     }
 
-    val canNavigateUp = currentPath.length > rootPath.length
+    val canNavigateUp = currentPath != effectiveRootPath
 
     BackHandler(enabled = isSelectionMode) {
         selectedFolderPaths.clear()
@@ -236,8 +299,7 @@ fun FoldersTabContent(
     }
 
     BackHandler(enabled = canNavigateUp && !isSelectionMode && !isFilterOpen) {
-        val targetParent = currentPath.substringBeforeLast('/').ifEmpty { rootPath }
-        navigateBack(targetParent)
+        navigateBack(resolveParentPath(currentPath))
     }
 
     var songsForPlaylist by remember { mutableStateOf<List<Song>?>(null) }
@@ -245,8 +307,16 @@ fun FoldersTabContent(
     var optionsFolder by remember { mutableStateOf<FolderGroup?>(null) }
     var folderToRename by remember { mutableStateOf<FolderGroup?>(null) }
 
-    val directoryContent = remember(musicFolders, currentPath, sortOption, isSortAscending, localFilterQuery) {
-        buildDirectoryContent(musicFolders, currentPath, sortOption, isSortAscending)
+    val directoryContent = remember(
+        storageFolders,
+        virtualVolumeFolders,
+        currentPath,
+        sortOption,
+        isSortAscending,
+        localFilterQuery
+    ) {
+        val sourceList = if (currentPath == VIRTUAL_STORAGE_ROOT) virtualVolumeFolders else storageFolders
+        buildDirectoryContent(sourceList, currentPath, sortOption, isSortAscending)
             .filterByKeyword(localFilterQuery)
     }
 
@@ -268,14 +338,16 @@ fun FoldersTabContent(
 
             Box(modifier = Modifier.lockTouches(isSelectionMode)) {
                 FoldersPathBar(
-                    rootPath = rootPath,
+                    rootPath = effectiveRootPath,
                     currentPath = currentPath,
+                    storageVolumes = storageVolumes,
                     isSelectionMode = isSelectionMode,
                     songCount = directoryContent.allRecursiveSongs.size,
                     sortOption = sortOption,
                     isSortAscending = isSortAscending,
                     onChangeSort = onChangeSort,
                     onNavigateBack = { navigateBack(it) },
+                    onResolveParentPath = ::resolveParentPath,
                     headerOffsetDp = headerOffsetDp,
                     headerAlpha = headerAlpha
                 )
@@ -283,7 +355,6 @@ fun FoldersTabContent(
 
             Spacer(modifier = Modifier.height(Dimens.Space12))
 
-            // Hanya daftar isi folder dan lagu yang dianimasikan slide saat path berubah
             AnimatedContent(
                 targetState = currentPath,
                 transitionSpec = { appSlideContentTransform(forward = isNavigatingForward) },
@@ -296,8 +367,16 @@ fun FoldersTabContent(
                 val pathState = stateFor(path)
                 val isActive = path == currentPath
                 val activeQuery = if (isActive) localFilterQuery else ""
-                val pathContent = remember(musicFolders, path, sortOption, isSortAscending, activeQuery) {
-                    buildDirectoryContent(musicFolders, path, sortOption, isSortAscending)
+                val pathContent = remember(
+                    storageFolders,
+                    virtualVolumeFolders,
+                    path,
+                    sortOption,
+                    isSortAscending,
+                    activeQuery
+                ) {
+                    val sourceList = if (path == VIRTUAL_STORAGE_ROOT) virtualVolumeFolders else storageFolders
+                    buildDirectoryContent(sourceList, path, sortOption, isSortAscending)
                         .filterByKeyword(activeQuery)
                 }
                 val pathScrollLabels = remember(pathContent, sortOption) {
@@ -326,11 +405,21 @@ fun FoldersTabContent(
                         isSelectionMode = isSelectionMode && isActive,
                         selectedFolderPaths = if (isActive) selectedFolderPaths else emptyList(),
                         selectedSongIds = if (isActive) selectedSongIds else emptyList(),
-                        onNavigateToPath = { target -> if (isActive) navigateForward(target) },
+                        onNavigateToPath = { target ->
+                            if (isActive) {
+                                val resolvedTarget = virtualToRealRootMap[target] ?: target
+                                navigateForward(resolvedTarget)
+                            }
+                        },
                         onOpenLeafFolder = { folder ->
                             if (isActive) {
-                                saveCurrentScroll()
-                                onSelectFolder(folder)
+                                val resolvedTarget = virtualToRealRootMap[folder.path]
+                                if (resolvedTarget != null) {
+                                    navigateForward(resolvedTarget)
+                                } else {
+                                    saveCurrentScroll()
+                                    onSelectFolder(folder)
+                                }
                             }
                         },
                         onPlayAll = onPlayAll,
@@ -404,13 +493,16 @@ fun FoldersTabContent(
     }
 
     optionsFolder?.let { folder ->
+        val isStorageVolumeRoot = folder.path in virtualToRealRootMap ||
+            storageVolumes.any { it.realPath.equals(folder.path, ignoreCase = true) }
+
         LibraryItemOptionsSheet(
             title = folder.name,
             onSelect = { selectedFolderPaths.add(folder.path) },
             onPlayNext = { onPlayNext(folder.songs) },
             onAddToQueue = { onAddToQueue(folder.songs) },
             onAddToPlaylist = { songsForPlaylist = folder.songs },
-            onRename = if (onRenameFolder != null && !folder.path.equals(rootPath, ignoreCase = true)) {
+            onRename = if (onRenameFolder != null && !isStorageVolumeRoot) {
                 { folderToRename = folder }
             } else {
                 null
@@ -421,10 +513,10 @@ fun FoldersTabContent(
     }
 
     folderToRename?.let { folder ->
-        val siblingNames = remember(musicFolders, folder.path) {
+        val siblingNames = remember(storageFolders, folder.path) {
             val parent = folder.path.substringBeforeLast('/')
             val prefix = "$parent/"
-            musicFolders.mapNotNull { candidate ->
+            storageFolders.mapNotNull { candidate ->
                 if (candidate.path.length <= prefix.length ||
                     !candidate.path.startsWith(prefix, ignoreCase = true)
                 ) {
@@ -473,6 +565,98 @@ fun FoldersTabContent(
     )
 }
 
+private fun detectAvailableStorageVolumes(
+    context: Context,
+    folders: List<FolderGroup>,
+    internalRootPath: String,
+    internalLabel: String,
+    externalFallbackLabel: String
+): List<StorageVolumeEntry> {
+    val discovered = LinkedHashMap<String, StorageVolumeEntry>()
+
+    // 1. Selalu daftarkan Internal Storage sebagai urutan pertama
+    discovered[internalRootPath] = StorageVolumeEntry(
+        realPath = internalRootPath,
+        label = internalLabel,
+        isPrimary = true
+    )
+
+    // 2. Deteksi SD Card & USB OTG dari StorageManager
+    val storageManager = context.getSystemService(Context.STORAGE_SERVICE) as? StorageManager
+    storageManager?.storageVolumes?.forEach { volume ->
+        val dirPath = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            volume.directory?.absolutePath?.trimEnd('/')
+        } else {
+            null
+        }
+        if (!dirPath.isNullOrEmpty() && !dirPath.equals(internalRootPath, ignoreCase = true)) {
+            val desc = volume.getDescription(context)?.trim().orEmpty()
+            discovered[dirPath] = StorageVolumeEntry(
+                realPath = dirPath,
+                label = desc.ifEmpty { externalFallbackLabel },
+                isPrimary = volume.isPrimary
+            )
+        }
+    }
+
+    // 3. Fallback API < 30 melalui getExternalFilesDirs
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+        context.getExternalFilesDirs(null).orEmpty().forEach { dir ->
+            val path = dir?.absolutePath ?: return@forEach
+            val root = path.substringBefore("/Android/", missingDelimiterValue = "").trimEnd('/')
+            if (root.isNotEmpty() &&
+                !root.equals(internalRootPath, ignoreCase = true) &&
+                discovered.keys.none { it.equals(root, ignoreCase = true) }
+            ) {
+                val uuid = root.substringAfterLast('/')
+                discovered[root] = StorageVolumeEntry(
+                    realPath = root,
+                    label = "$externalFallbackLabel ($uuid)",
+                    isPrimary = false
+                )
+            }
+        }
+    }
+
+    // 4. Tangkap mount point eksternal (SD Card / USB OTG) yang terindeks di daftar folder lagu
+    folders.forEach { folder ->
+        val isCovered = discovered.keys.any { root ->
+            folder.path.equals(root, ignoreCase = true) ||
+                folder.path.startsWith("$root/", ignoreCase = true)
+        }
+        if (!isCovered) {
+            val match = EXTERNAL_MOUNT_PREFIX_REGEX.find(folder.path)
+            val mountRoot = match?.value?.trimEnd('/')
+            val uuid = match?.groupValues?.getOrNull(1)
+            if (!mountRoot.isNullOrEmpty() &&
+                !mountRoot.equals("/storage/emulated", ignoreCase = true) &&
+                !mountRoot.equals("/storage/self", ignoreCase = true)
+            ) {
+                discovered[mountRoot] = StorageVolumeEntry(
+                    realPath = mountRoot,
+                    label = if (!uuid.isNullOrEmpty()) "$externalFallbackLabel ($uuid)" else externalFallbackLabel,
+                    isPrimary = false
+                )
+            }
+        }
+    }
+
+    // Pastikan nama label unik jika ada dua USB drive dengan label sistem yang sama
+    val usedLabels = mutableMapOf<String, Int>()
+    val result = discovered.values.filter { vol ->
+        vol.isPrimary || folders.any { f ->
+            f.path.equals(vol.realPath, ignoreCase = true) ||
+                f.path.startsWith("${vol.realPath}/", ignoreCase = true)
+        }
+    }.map { vol ->
+        val count = usedLabels.getOrDefault(vol.label, 0) + 1
+        usedLabels[vol.label] = count
+        if (count > 1) vol.copy(label = "${vol.label} ($count)") else vol
+    }
+
+    return result
+}
+
 @Composable
 private fun RenameFolderDialog(
     folder: FolderGroup,
@@ -512,4 +696,3 @@ private fun RenameFolderDialog(
         showClear = true
     )
 }
-

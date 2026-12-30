@@ -1,5 +1,6 @@
 package adnsson.musicplayer.data.repository
 
+import adnsson.musicplayer.data.audio.SELF_PARSED_EXTENSIONS
 import adnsson.musicplayer.data.audio.YearTagReader
 import adnsson.musicplayer.data.audio.ArtworkPayload
 import adnsson.musicplayer.data.audio.AudioHeaderInspector
@@ -14,6 +15,8 @@ import adnsson.musicplayer.data.lyrics.LyricsLoader
 import adnsson.musicplayer.data.lyrics.LyricsRevision
 import adnsson.musicplayer.data.playlist.M3uPlaylistIo
 import adnsson.musicplayer.model.Song
+import adnsson.musicplayer.model.albumArtUriFor
+import adnsson.musicplayer.model.hasOwnArtwork
 import adnsson.musicplayer.util.DiskPathCase
 import adnsson.musicplayer.model.stableSongId
 import android.content.ContentUris
@@ -25,6 +28,7 @@ import android.os.Build
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.storage.StorageManager
 import android.provider.MediaStore
 import android.util.LruCache
 import java.io.File
@@ -66,7 +70,7 @@ class AudioRepository(private val context: Context) {
     private val playlistIo = M3uPlaylistIo(context)
 
     private val librarySnapshotCacheFile by lazy {
-        File(context.cacheDir, "library_songs_snapshot_v3.json")
+        File(context.cacheDir, "library_songs_snapshot_v4.json")
     }
 
     private val legacyLibrarySnapshotCacheFile by lazy {
@@ -74,7 +78,7 @@ class AudioRepository(private val context: Context) {
     }
 
     private val extendedScanCacheFile by lazy {
-        File(context.cacheDir, "extended_audio_scan_cache_v5.json")
+        File(context.cacheDir, "extended_audio_scan_cache_v6.json")
     }
 
     private data class CachedExtendedSong(
@@ -249,6 +253,7 @@ class AudioRepository(private val context: Context) {
                 "${MediaStore.Audio.Media.DATA} LIKE '%.dsf' OR " +
                 "${MediaStore.Audio.Media.DATA} LIKE '%.ape' OR " +
                 "${MediaStore.Audio.Media.DATA} LIKE '%.alac' OR " +
+                "${MediaStore.Audio.Media.DATA} LIKE '%.wv' OR " +
                 "${MediaStore.Audio.Media.DATA} LIKE '%.wma')" +
                 ")"
 
@@ -430,13 +435,17 @@ class AudioRepository(private val context: Context) {
                     mimeType = mime,
                     formatLabel = formatLabel
                 )
-                if (ext in setOf("AIFF", "AIF", "APE", "WAV") && pathKey.isNotBlank()) {
+                // Nilai MediaStore untuk format ini kosong, jadi tag dibaca dari file.
+                val finalSong = if (path.substringAfterLast('.').lowercase(Locale.ROOT) in SELF_PARSED_EXTENSIONS) {
+                    refreshSongFromTags(song)
+                } else song
+                if (ext in setOf("AIFF", "AIF", "APE", "WV", "WMA", "WAV") && pathKey.isNotBlank()) {
                     val f = File(path)
                     if (f.exists()) {
-                        updatedExtendedCache[pathKey] = CachedExtendedSong(f.lastModified(), sizeBytes, song)
+                        updatedExtendedCache[pathKey] = CachedExtendedSong(f.lastModified(), sizeBytes, finalSong)
                     }
                 }
-                songs.add(song)
+                songs.add(finalSong)
             }
         }
 
@@ -544,6 +553,18 @@ class AudioRepository(private val context: Context) {
             }
         }
 
+        // 1. Deteksi SD Card & USB OTG dari StorageManager (Android 11+)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val sm = context.getSystemService(Context.STORAGE_SERVICE) as? StorageManager
+            sm?.storageVolumes?.forEach { volume ->
+                val dir = volume.directory ?: return@forEach
+                if (dir.exists() && dir.isDirectory && dir.canRead()) {
+                    roots.putIfAbsent(normalizePathKey(dir.absolutePath), dir)
+                }
+            }
+        }
+
+        // 2. Fallback dari getExternalFilesDirs
         context.getExternalFilesDirs(null).forEach { appDir ->
             val path = appDir?.absolutePath ?: return@forEach
             val androidIdx = path.indexOf("/Android/")
@@ -564,9 +585,13 @@ class AudioRepository(private val context: Context) {
         existingCache: Map<String, CachedExtendedSong>,
         updatedCache: MutableMap<String, CachedExtendedSong>
     ) {
+        @Suppress("DEPRECATION")
+        val primaryKey = normalizePathKey(Environment.getExternalStorageDirectory().absolutePath)
         val foundFiles = ArrayList<File>(64)
+
         for (root in resolveStorageRoots()) {
-            collectExtendedAudioFiles(root, foundFiles)
+            val isRemovableVolume = normalizePathKey(root.absolutePath) != primaryKey
+            collectExtendedAudioFiles(root, foundFiles, includeAllAudioFormats = isRemovableVolume)
         }
 
         for (file in foundFiles) {
@@ -603,11 +628,18 @@ class AudioRepository(private val context: Context) {
         }
     }
 
-    private fun collectExtendedAudioFiles(rootDir: File, outFiles: MutableList<File>) {
-        val supportedExts = setOf("dsf", "aiff", "aif", "ape", "wv", "wma")
+    private fun collectExtendedAudioFiles(
+        rootDir: File,
+        outFiles: MutableList<File>,
+        includeAllAudioFormats: Boolean = false
+    ) {
+        val extendedExts = setOf("dsf", "aiff", "aif", "ape", "wv", "wma")
+        val standardExts = setOf("mp3", "flac", "opus", "m4a", "aac", "ogg", "wav", "alac")
+        val supportedExts = if (includeAllAudioFormats) extendedExts + standardExts else extendedExts
+
         val skippedTopFolders = setOf(
             "Android", "DCIM", "Pictures", "Movies", "Alarms",
-            "Notifications", "Ringtones", "Subtitles", "MIUI"
+            "Notifications", "Ringtones", "Subtitles", "MIUI", "System Volume Information"
         )
         val stack = ArrayDeque<File>()
         stack.addLast(rootDir)
@@ -725,7 +757,9 @@ class AudioRepository(private val context: Context) {
                 "${MediaStore.Files.FileColumns.DATA} LIKE '%.aiff' OR " +
                 "${MediaStore.Files.FileColumns.DATA} LIKE '%.aif' OR " +
                 "${MediaStore.Files.FileColumns.DATA} LIKE '%.dsf' OR " +
-                "${MediaStore.Files.FileColumns.DATA} LIKE '%.ape')"
+                "${MediaStore.Files.FileColumns.DATA} LIKE '%.ape' OR " +
+                "${MediaStore.Files.FileColumns.DATA} LIKE '%.wv' OR " +
+                "${MediaStore.Files.FileColumns.DATA} LIKE '%.wma')"
 
         try {
             context.contentResolver.query(
@@ -922,12 +956,12 @@ class AudioRepository(private val context: Context) {
     private fun jsonToSong(obj: JSONObject): Song {
         val albumId = obj.optLong("albumId", 0L)
         val artStr = obj.optString("albumArtUri", "")
-        val artUri = if (artStr.isNotBlank()) {
+        val filePath = obj.optString("filePath", "")
+        val artUri = if (artStr.isNotBlank() && !hasOwnArtwork(filePath)) {
             Uri.parse(artStr)
         } else {
-            ContentUris.withAppendedId(Uri.parse("content://media/external/audio/albumart"), albumId)
+            albumArtUriFor(albumId, filePath)
         }
-        val filePath = obj.optString("filePath", "")
         val uriStr = obj.optString("uri", "")
         val pathKey = normalizePathKey(filePath)
         return Song(

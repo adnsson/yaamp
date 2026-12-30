@@ -60,6 +60,7 @@ internal class AudioHeaderInspector(private val context: Context) {
         return when (file.extension.lowercase(Locale.ROOT)) {
             "aiff", "aif" -> parseAiffHeaderInfo(file)?.durationMs ?: 0L
             "dsf" -> parseDsfHeaderInfo(file)?.durationMs ?: 0L
+            in SELF_PARSED_EXTENSIONS -> selfParsedDurationMs(file)
             else -> 0L
         }
     }
@@ -609,6 +610,23 @@ internal class AudioHeaderInspector(private val context: Context) {
             }
         }
 
+        // MediaMetadataRetriever tidak membaca tag/durasi APE, WavPack, dan WMA.
+        if (file != null && file.extension.lowercase(Locale.ROOT) in SELF_PARSED_EXTENSIONS) {
+            if (durationMs <= 0L) durationMs = selfParsedDurationMs(file)
+            if (bitrate <= 0 && durationMs > 0L) bitrate = (file.length() * 8000L / durationMs).toInt()
+            val entries = SongTagReader.read(file)?.entries.orEmpty()
+            fun tag(key: String) = entries.firstOrNull { it.key == key }?.value?.trim()?.takeIf { it.isNotEmpty() }
+            tag(TagKeys.TITLE)?.let { title = it }
+            tag(TagKeys.ARTIST)?.let { artist = it }
+            tag(TagKeys.ALBUMARTIST)?.let { albumArtist = it }
+            tag(TagKeys.ALBUM)?.let { album = it }
+            tag(TagKeys.COMPOSER)?.let { composer = it }
+            tag(TagKeys.GENRE)?.let { genre = it }
+            tag(TagKeys.TRACKNUMBER)?.toIntOrNull()?.let { trackNumber = it }
+            tag(TagKeys.DISCNUMBER)?.toIntOrNull()?.let { discNumber = it }
+            tag(TagKeys.DATE)?.take(4)?.toIntOrNull()?.let { year = it }
+        }
+
         val resolvedFolderAlbum = if (album == "Unknown Album" && file?.parentFile != null) {
             file.parentFile?.name?.takeIf { it.isNotBlank() } ?: album
         } else {
@@ -616,9 +634,14 @@ internal class AudioHeaderInspector(private val context: Context) {
         }
 
         val albumId = abs(resolvedFolderAlbum.lowercase(Locale.ROOT).hashCode().toLong())
-        val resolvedAlbumArtUri = embeddedArtUri
-            ?: findFolderCoverUri(file?.parentFile)
-            ?: ContentUris.withAppendedId(Uri.parse("content://media/external/audio/albumart"), albumId)
+        val path = file?.absolutePath.orEmpty()
+        val resolvedAlbumArtUri = if (adnsson.musicplayer.model.hasOwnArtwork(path)) {
+            adnsson.musicplayer.model.albumArtUriFor(albumId, path)
+        } else {
+            embeddedArtUri
+                ?: findFolderCoverUri(file?.parentFile)
+                ?: ContentUris.withAppendedId(Uri.parse("content://media/external/audio/albumart"), albumId)
+        }
 
         return adnsson.musicplayer.model.Song(
             id = id,

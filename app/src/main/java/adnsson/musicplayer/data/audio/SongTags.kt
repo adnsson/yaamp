@@ -506,11 +506,23 @@ object SongTagReader {
                         ?.let { extractApicImageBytes(it, isV22 = tag.version == 2) }
                 }
                 startsWith(head, "OggS") -> extractOggArtworkBytes(raf, len)
+                startsWith(head, "wvpk") || startsWith(head, "MAC ") -> extractApeArtwork(raf, len)
+                AsfFormat.isAsf(head) -> AsfFormat.artwork(raf, len)
                 else -> null
             }
         }
     } catch (_: Exception) {
         null
+    }
+
+    /** Item biner APEv2: "namafile\u0000data gambar". */
+    private fun extractApeArtwork(raf: RandomAccessFile, len: Long): ByteArray? {
+        val item = ApeFormat.readTag(raf, len)?.items
+            ?.filter { ((it.flags shr 1) and 3) == 1 && it.key.startsWith("Cover Art", ignoreCase = true) }
+            ?.minByOrNull { if (it.key.contains("Front", ignoreCase = true)) 0 else 1 }
+            ?: return null
+        val start = item.value.indexOf(0.toByte()) + 1
+        return if (start in 1 until item.value.size) item.value.copyOfRange(start, item.value.size) else null
     }
 
     private fun extractOggArtworkBytes(raf: RandomAccessFile, len: Long): ByteArray? {
@@ -651,6 +663,7 @@ object SongTagReader {
                 startsWith(head, "FORM") -> readAiff(raf, len)
                 startsWith(head, "DSD ") -> readDsf(raf, len)
                 startsWith(head, "RIFF") && ascii(head, 8, 4) == "WAVE" -> readWav(raf, len)
+                AsfFormat.isAsf(head) -> AsfFormat.read(raf, len)
                 startsWith(head, "wvpk") -> readApe(raf, len, "WV")
                 startsWith(head, "MAC ") -> readApe(raf, len, "APE")
                 startsWith(head, "MPCK") || startsWith(head, "MP+") -> readApe(raf, len, "MPC")

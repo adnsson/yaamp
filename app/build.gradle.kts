@@ -172,10 +172,16 @@ kotlin {
 
 dependencies {
     if (fromSource) {
-        // GitHub: decent-player dari source, FFmpeg dari ffmpeg/build.sh.
-        implementation(project(":decent-usb-audio-driver"))
-        implementation(project(":decent-usb-audio-wrapper-media3"))
-        implementation(project(":decent-media3-decoder-flac"))
+        // GitHub: pakai AAR cache dari app/ci-libs/decent-player/ jika tersedia,
+        // kalau tidak (saat cache miss) compile dari source.
+        val cachedDecentAars = fileTree("ci-libs/decent-player") { include("*.aar") }
+        if (cachedDecentAars.files.isNotEmpty()) {
+            implementation(cachedDecentAars)
+        } else {
+            implementation(project(":decent-usb-audio-driver"))
+            implementation(project(":decent-usb-audio-wrapper-media3"))
+            implementation(project(":decent-media3-decoder-flac"))
+        }
         implementation(files("ci-libs/media3-ffmpeg.aar"))
     } else {
         // HP: semua AAR (termasuk FFmpeg) dari app/libs/.

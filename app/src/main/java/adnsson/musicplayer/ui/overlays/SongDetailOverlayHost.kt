@@ -56,6 +56,9 @@ internal fun SongDetailOverlay(app: AppController, data: AppData) {
                     },
                     onPlay = {
                         actions.play(listOf(song), 0)
+                        // Tutup detail agar satu kali back dari Now Playing kembali ke layar sebelumnya.
+                        songForPlaylistPicker = null
+                        nav.selectedSongDetail = null
                     },
                     onToggleFavorite = {
                         settings.toggleFavoriteSong(song.id)

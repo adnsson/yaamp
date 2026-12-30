@@ -57,10 +57,12 @@ internal fun buildDirectoryContent(
         }
     }
 
+    val isStorageRoot = targetPath == VIRTUAL_STORAGE_ROOT
     val leafPaths = HashSet<String>()
     val mappedSubFolders = subFolderSongsMap.map { (path, songs) ->
         val distinctSongs = songs.distinctBy { it.id }
-        val isLeafSongOnlyFolder = path !in subFolderHasNestedDirs &&
+        val isLeafSongOnlyFolder = !isStorageRoot &&
+            path !in subFolderHasNestedDirs &&
             (path in subFolderHasDirectSongs || distinctSongs.isNotEmpty())
         if (isLeafSongOnlyFolder) {
             leafPaths.add(path)
@@ -77,6 +79,7 @@ internal fun buildDirectoryContent(
             songs = distinctSongs
         )
     }
+
 
     val sortedSubFolders = when (sortOption) {
         FolderSortOption.NAME -> if (isSortAscending) {

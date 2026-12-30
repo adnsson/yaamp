@@ -374,6 +374,9 @@
     <string name="folder_renamed">Folder diganti nama menjadi \"%1$s\"</string>
     <string name="folder_rename_no_access">Izinkan akses Semua file untuk mengganti nama folder</string>
     <string name="folder_rename_failed">Tidak dapat mengganti nama folder</string>
+    <string name="storage_root">Penyimpanan</string>
+    <string name="external_storage">Penyimpanan Eksternal</string>
+
     <string name="artist_photo_close">Tutup</string>
     <string name="artist_photo_save">Simpan foto</string>
     <string name="artist_photo_saved">Foto disimpan ke Pictures/MusicPlayer</string>

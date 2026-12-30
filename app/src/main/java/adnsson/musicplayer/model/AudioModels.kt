@@ -42,12 +42,20 @@ data class Song(
     val dateAddedSeconds: Long = 0L,
     val uri: Uri,
     val filePath: String,
-    val artistNames: List<String> = splitArtistNames(artist).ifEmpty { listOf(artist.ifBlank { "Unknown Artist" }) },
-    val albumArtUri: Uri = ContentUris.withAppendedId(
-        Uri.parse("content://media/external/audio/albumart"),
-        albumId
-    )
-)
+    val albumArtUri: Uri = albumArtUriFor(albumId, filePath)
+) {
+    // Di luar constructor supaya ikut dihitung ulang saat copy(artist = ...).
+    val artistNames: List<String> =
+        splitArtistNames(artist).ifEmpty { listOf(artist.ifBlank { "Unknown Artist" }) }
+}
+
+/** WMA memakai cover per file (parameter "file"), karena albumId-nya bisa dipakai bersama lagu lain. */
+fun hasOwnArtwork(filePath: String): Boolean = filePath.endsWith(".wma", ignoreCase = true)
+
+fun albumArtUriFor(albumId: Long, filePath: String): Uri {
+    val uri = ContentUris.withAppendedId(Uri.parse("content://media/external/audio/albumart"), albumId)
+    return if (hasOwnArtwork(filePath)) uri.buildUpon().appendQueryParameter("file", filePath).build() else uri
+}
 
 data class ArtistGroup(
     val name: String,

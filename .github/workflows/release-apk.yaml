@@ -50,7 +50,15 @@ jobs:
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "App version: $VERSION_NAME (code $VERSION_CODE)"
 
+      - name: Cache decent-player AARs
+        id: decent-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: app/ci-libs/decent-player/*.aar
+          key: decent-aar-ndk27-${{ hashFiles('decent-player/libs/**', 'decent-player/libs/**/build.gradle*') }}
+
       - name: Ensure libflac exists
+        if: steps.decent-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -90,9 +98,28 @@ jobs:
       - name: Install NDK
         run: echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973"
 
+      - name: Build decent-player AARs
+        if: steps.decent-cache.outputs.cache-hit != 'true'
+        run: |
+          chmod +x ./gradlew
+          ./gradlew \
+            :decent-usb-audio-driver:assembleRelease \
+            :decent-usb-audio-wrapper-media3:assembleRelease \
+            :decent-media3-decoder-flac:assembleRelease \
+            --no-daemon --stacktrace
+          mkdir -p app/ci-libs/decent-player
+          cp decent-player/libs/*/build/outputs/aar/*-release.aar app/ci-libs/decent-player/
+
+      - name: Save decent-player AARs
+        if: steps.decent-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: app/ci-libs/decent-player/*.aar
+          key: ${{ steps.decent-cache.outputs.cache-primary-key }}
+
       - name: Cache FFmpeg AAR
         id: ffmpeg-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: app/ci-libs/media3-ffmpeg.aar
           key: ffmpeg-aar-${{ hashFiles('ffmpeg/**') }}
@@ -102,6 +129,13 @@ jobs:
         run: |
           echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "cmake;3.22.1"
           bash ffmpeg/build.sh
+
+      - name: Save FFmpeg AAR
+        if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: app/ci-libs/media3-ffmpeg.aar
+          key: ${{ steps.ffmpeg-cache.outputs.cache-primary-key }}
 
       - name: Upload FFmpeg AAR
         uses: actions/upload-artifact@v4
@@ -120,7 +154,7 @@ jobs:
           APP_VERSION_NAME: ${{ steps.version.outputs.version_name }}
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          ./gradlew assembleRelease --build-cache --no-daemon --stacktrace
 
       - name: Copy and rename APK
         run: |
@@ -165,6 +199,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: decent-player-aar
-          path: decent-player/libs/*/build/outputs/aar/*-release.aar
+          path: app/ci-libs/decent-player/*.aar
           if-no-files-found: error
           retention-days: 14

@@ -380,6 +380,9 @@
     <string name="folder_renamed">Folder renamed to \"%1$s\"</string>
     <string name="folder_rename_no_access">Allow All files access to rename folders</string>
     <string name="folder_rename_failed">Couldn\'t rename the folder</string>
+    <string name="storage_root">Storage</string>
+    <string name="external_storage">External Storage</string>
+    
     <string name="artist_photo_close">Close</string>
     <string name="artist_photo_save">Save photo</string>
     <string name="artist_photo_saved">Photo saved to Pictures/MusicPlayer</string>

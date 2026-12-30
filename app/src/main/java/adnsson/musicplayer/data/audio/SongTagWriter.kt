@@ -200,6 +200,7 @@ object SongTagWriter {
             startsWith(head, "RIFF") && ascii(head, 8, 4) == "WAVE" -> RiffTagWriter.planWav(raf, len, changes, artwork)
             startsWith(head, "FORM") -> RiffTagWriter.planAiff(raf, len, changes, artwork)
             startsWith(head, "DSD ") -> RiffTagWriter.planDsf(raf, len, changes, artwork)
+            AsfFormat.isAsf(head) -> AsfFormat.plan(raf, len, changes, artwork)
             startsWith(head, "wvpk") || startsWith(head, "MAC ") ||
                 startsWith(head, "MPCK") || startsWith(head, "MP+") -> ApeFormat.plan(raf, len, changes, artwork)
             isMpegSync(head) -> planMp3(raf, len, changes, false, artwork)

@@ -2,6 +2,7 @@ package adnsson.musicplayer.data.artwork
 
 import adnsson.musicplayer.data.audio.SongTagReader
 import adnsson.musicplayer.model.Song
+import adnsson.musicplayer.model.hasOwnArtwork
 import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
@@ -33,6 +34,7 @@ object ArtworkResolver {
     fun updateIndex(songs: List<Song>) {
         val next = HashMap<Long, MutableList<Source>>()
         for (song in songs) {
+            if (hasOwnArtwork(song.filePath)) continue
             val list = next.getOrPut(song.albumId) { ArrayList(MAX_SOURCES_PER_ALBUM) }
             if (list.size < MAX_SOURCES_PER_ALBUM) {
                 list.add(Source(song.uri, song.filePath))
@@ -67,6 +69,9 @@ object ArtworkResolver {
         val cleanUri = if (uri.fragment != null) uri.buildUpon().fragment(null).build() else uri
         val albumId = legacyAlbumId(cleanUri)
 
+        val ownFile = if (albumId != null) cleanUri.getQueryParameter("file") else null
+        if (ownFile != null) return loadOwnArtwork(Source(cleanUri, ownFile), safeMaxPx)
+
         if (albumId != null && albumId in freshAlbums) {
             for (source in index[albumId].orEmpty()) {
                 loadEmbeddedFromFile(source, safeMaxPx)?.let { return it }
@@ -91,6 +96,13 @@ object ArtworkResolver {
         return null
     }
 
+    /** Hanya cover milik file itu sendiri atau cover folder, tidak pernah dari lagu lain. */
+    private fun loadOwnArtwork(source: Source, maxPx: Int): Bitmap? {
+        loadEmbeddedFromFile(source, maxPx)?.let { return it }
+        val cover = findFolderCoverFile(File(source.filePath).parentFile) ?: return null
+        return decodeSampled(maxPx) { runCatching { cover.inputStream() }.getOrNull() }
+    }
+
     private fun loadEmbeddedFromFile(source: Source, maxPx: Int): Bitmap? {
         val file = source.filePath.takeIf { it.isNotBlank() }?.let { File(it) } ?: return null
         if (!file.canRead()) return null
@@ -103,7 +115,7 @@ object ArtworkResolver {
         val file = source.filePath.takeIf { it.isNotBlank() }?.let { File(it) }
         val ext = file?.extension?.lowercase(Locale.ROOT).orEmpty()
         val isChunkedWavOrAiff = ext in setOf("aiff", "aif", "wav")
-        val isOggOrOpus = ext in setOf("ogg", "opus")
+        val isOggOrOpus = ext in setOf("ogg", "opus", "ape", "wv", "wma")
 
         if (isChunkedWavOrAiff && file != null && file.canRead()) {
             SongTagReader.readArtworkBytes(file)?.let { bytes ->

@@ -29,7 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -52,20 +52,30 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
+internal const val VIRTUAL_STORAGE_ROOT = "/__storage_root__"
+
+internal data class StorageVolumeEntry(
+    val realPath: String,
+    val label: String,
+    val isPrimary: Boolean
+)
+
 @Composable
 internal fun FoldersPathBar(
     rootPath: String,
     currentPath: String,
+    storageVolumes: List<StorageVolumeEntry>,
     isSelectionMode: Boolean,
     songCount: Int,
     sortOption: FolderSortOption,
     isSortAscending: Boolean,
     onChangeSort: (FolderSortOption) -> Unit,
     onNavigateBack: (String) -> Unit,
+    onResolveParentPath: (String) -> String,
     headerOffsetDp: Animatable<Float, *>,
     headerAlpha: Animatable<Float, *>
 ) {
-    val canNavigateUp = currentPath.length > rootPath.length
+    val canNavigateUp = currentPath != rootPath
     val navigateUpDesc = stringResource(R.string.navigate_up_desc)
 
     val primaryContainerColor = MaterialTheme.colorScheme.primaryContainer
@@ -119,14 +129,38 @@ internal fun FoldersPathBar(
         endRadius = 21.dp
     )
 
-    val breadcrumbs = remember(rootPath, currentPath) {
-        val list = mutableListOf(rootPath.substringAfterLast('/') to rootPath)
-        if (currentPath.length > rootPath.length) {
-            val rel = currentPath.removePrefix("$rootPath/")
-            var acc = rootPath
-            rel.split('/').filter { it.isNotEmpty() }.forEach { segment ->
-                acc = "$acc/$segment"
-                list.add(segment to acc)
+    val storageRootLabel = stringResource(R.string.storage_root)
+    val internalRootLabel = stringResource(R.string.internal_storage)
+
+    val breadcrumbs = remember(rootPath, currentPath, storageVolumes, storageRootLabel, internalRootLabel) {
+        val list = mutableListOf<Pair<String, String>>()
+        if (rootPath == VIRTUAL_STORAGE_ROOT) {
+            list.add(storageRootLabel to VIRTUAL_STORAGE_ROOT)
+            val activeVol = storageVolumes.firstOrNull { vol ->
+                currentPath.equals(vol.realPath, ignoreCase = true) ||
+                    currentPath.startsWith("${vol.realPath}/", ignoreCase = true)
+            }
+            if (activeVol != null) {
+                list.add(activeVol.label to activeVol.realPath)
+                if (currentPath.length > activeVol.realPath.length) {
+                    val rel = currentPath.removePrefix("${activeVol.realPath}/")
+                    var acc = activeVol.realPath
+                    rel.split('/').filter { it.isNotEmpty() }.forEach { segment ->
+                        acc = "$acc/$segment"
+                        list.add(segment to acc)
+                    }
+                }
+            }
+        } else {
+            val singleLabel = storageVolumes.firstOrNull()?.label ?: internalRootLabel
+            list.add(singleLabel to rootPath)
+            if (currentPath.length > rootPath.length) {
+                val rel = currentPath.removePrefix("$rootPath/")
+                var acc = rootPath
+                rel.split('/').filter { it.isNotEmpty() }.forEach { segment ->
+                    acc = "$acc/$segment"
+                    list.add(segment to acc)
+                }
             }
         }
         list
@@ -177,15 +211,13 @@ internal fun FoldersPathBar(
                         .height(42.dp)
                         .clip(backButtonShape)
                         .clickable(enabled = canNavigateUp) {
-                            val targetParent = currentPath.substringBeforeLast('/').ifEmpty { rootPath }
-                            onNavigateBack(targetParent)
+                            onNavigateBack(onResolveParentPath(currentPath))
                         }
                 ) {
                     Box(
                         contentAlignment = Alignment.CenterStart,
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        // Titik tengah terkunci di x = 21.dp baik saat di home maupun subfolder
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
@@ -193,7 +225,7 @@ internal fun FoldersPathBar(
                                 .size(20.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.MusicNote,
+                                imageVector = Icons.Rounded.Storage,
                                 contentDescription = null,
                                 tint = onPrimaryContainerColor,
                                 modifier = Modifier
