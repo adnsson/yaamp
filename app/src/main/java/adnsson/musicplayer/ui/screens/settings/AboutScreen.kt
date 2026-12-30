@@ -274,7 +274,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 ) {
                     Image(icon, contentDescription = null, modifier = Modifier.size(96.dp))
                     Spacer(Modifier.height(Dimens.Space12))
-                    Text("yaamp", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text("Plug&Play", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(Dimens.Space6))
                     Surface(
                         shape = CircleShape,

@@ -175,6 +175,9 @@ fun HomeSearchResults(
         }
     }
 
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val listBottomPadding = navBottom + if (hasMiniPlayer) 172.dp else 96.dp
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -182,7 +185,7 @@ fun HomeSearchResults(
     ) {
         LazyColumn(
             state = listState,
-            contentPadding = PaddingValues(top = Dimens.Space12, bottom = 160.dp),
+            contentPadding = PaddingValues(top = Dimens.Space12, bottom = listBottomPadding),
             modifier = Modifier.fillMaxSize()
         ) {
             if (topSearchBar != null) {

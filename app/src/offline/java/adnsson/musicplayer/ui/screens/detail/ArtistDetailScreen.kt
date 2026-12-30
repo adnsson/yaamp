@@ -131,8 +131,8 @@ fun ArtistDetailScreen(
         buildSortedArtistAlbums(artist.songs, albumSort, albumSortAscending)
     }
 
-    val (artistSongs, categorizedSongRows) = remember(artist.songs, songSort, songSortAscending) {
-        buildCategorizedArtistSongs(artist.songs, songSort, songSortAscending)
+    val (artistSongs, categorizedSongRows) = remember(artist.songs, artistAlbums, songSort, songSortAscending) {
+        buildCategorizedArtistSongs(artist.songs, artistAlbums, songSort, songSortAscending)
     }
 
     val scrollbarLabels = remember(artist.name, categorizedSongRows, isSongListCollapsed, songSort) {

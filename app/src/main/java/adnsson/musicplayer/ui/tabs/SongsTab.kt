@@ -1,5 +1,7 @@
 package adnsson.musicplayer.ui.tabs
 
+import adnsson.musicplayer.ui.components.sheet.CategoryJumpSheet
+import adnsson.musicplayer.ui.components.sheet.CategoryJumpTarget
 import adnsson.musicplayer.data.audio.AudioQualityIndex
 import adnsson.musicplayer.model.SongFilter
 import adnsson.musicplayer.ui.components.buttons.LibrarySortControlPill
@@ -167,6 +169,7 @@ fun SongsTabContent(
     var songsToDelete by remember { mutableStateOf<List<Song>?>(null) }
 
     val locateScope = rememberCoroutineScope()
+    var categoryJumpFrom by remember { mutableStateOf<Int?>(null) }
     var highlightedSongId by remember { mutableStateOf<Long?>(null) }
     val leadingItemCount = 2
     val currentIndexInList = remember(rows, currentSongId, leadingItemCount) {
@@ -295,9 +298,11 @@ fun SongsTabContent(
                             is CategorizedRow.Item -> "song_${sortOption.name}_${isSortAscending}_${row.data.id}"
                         }
                     }
-                ) { _, row ->
+                ) { rowIndex, row ->
                     when (row) {
-                        is CategorizedRow.Header -> LocalizedCategoryHeader(row.letter)
+                        is CategorizedRow.Header -> LocalizedCategoryHeader(row.letter) {
+                            categoryJumpFrom = rowIndex
+                        }
                         is CategorizedRow.Item -> {
                             val song = row.data
                             val isSelected = selectedSongIds.contains(song.id)
@@ -330,6 +335,20 @@ fun SongsTabContent(
                         }
                     }
                 }
+            }
+
+            categoryJumpFrom?.let { from ->
+                CategoryJumpSheet(
+                    targets = rows.mapIndexedNotNull { index, row ->
+                        (row as? CategorizedRow.Header)?.let { CategoryJumpTarget(it.letter, index) }
+                    },
+                    selectedRowIndex = from,
+                    onPick = { target ->
+                        categoryJumpFrom = null
+                        locateScope.launch { listState.scrollToItem(target.rowIndex + leadingItemCount) }
+                    },
+                    onDismiss = { categoryJumpFrom = null }
+                )
             }
 
             PillScrollbar(

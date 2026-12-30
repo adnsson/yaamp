@@ -346,6 +346,7 @@ fun SearchPage(app: AppController, data: AppData) {
                 folders = data.search.folders,
                 playlists = data.playlists,
                 listState = listState,
+                hasMiniPlayer = data.hasMiniPlayer,
                 topSearchBar = {
                     val hasQuery = visibleQuery.isNotEmpty()
                     Surface(

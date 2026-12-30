@@ -78,6 +78,7 @@ internal fun buildSortedArtistAlbums(
 
 internal fun buildCategorizedArtistSongs(
     songs: List<Song>,
+    albums: List<AlbumGroup>,
     songSort: SongSortOption,
     songSortAscending: Boolean
 ): Pair<List<Song>, List<ArtistSongRow>> {
@@ -86,12 +87,8 @@ internal fun buildCategorizedArtistSongs(
 
     when (songSort) {
         SongSortOption.ALBUM -> {
-            val groups = songs
-                .groupBy { it.albumId }
-                .values
-                .map { it.sortedWith(AlbumTrackOrderComparator) }
-                .sortedWith { x, y -> NaturalTitleComparator.compare(x.first().album, y.first().album) }
-            val orderedGroups = if (songSortAscending) groups else groups.reversed().map { it.reversed() }
+            // Urutan album mengikuti daftar album di atasnya; arah urut lagu hanya membalik isi album.
+            val orderedGroups = albums.map { if (songSortAscending) it.songs else it.songs.reversed() }
 
             orderedGroups.forEach { tracks ->
                 val firstSong = tracks.firstOrNull() ?: return@forEach

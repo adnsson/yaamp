@@ -133,3 +133,7 @@ void submitPcmToUrbs(UsbAudioContext *ctx, const uint8_t *pcmData, int totalByte
 void padInt16ToInt32(const uint8_t *src, uint8_t *dst, int numSamples);
 void padInt24ToInt32(const uint8_t *src, uint8_t *dst, int numSamples);
 void shiftInt32From24(const uint8_t *src, uint8_t *dst, int numSamples);
+void padInt16ToInt24(const uint8_t *src, uint8_t *dst, int numSamples);
+void packInt24ToInt16(const uint8_t *src, uint8_t *dst, int numSamples);
+void packInt32ToInt24(const uint8_t *src, uint8_t *dst, int numSamples);
+void packInt32ToInt16(const uint8_t *src, uint8_t *dst, int numSamples);

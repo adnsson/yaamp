@@ -1,5 +1,8 @@
 package adnsson.musicplayer.ui.tabs
 
+import adnsson.musicplayer.util.buildSongCountRows
+import adnsson.musicplayer.ui.components.sheet.CategoryJumpSheet
+import adnsson.musicplayer.ui.components.sheet.CategoryJumpTarget
 import adnsson.musicplayer.ui.components.sheet.LibraryItemOptionsSheet
 import adnsson.musicplayer.R
 import adnsson.musicplayer.data.repository.ArtistPhotoRepository
@@ -22,7 +25,6 @@ import adnsson.musicplayer.ui.components.scroll.PillScrollbar
 import adnsson.musicplayer.ui.components.scroll.SongsFloatingActionPill
 import adnsson.musicplayer.ui.theme.Dimens
 import adnsson.musicplayer.util.CategorizedRow
-import adnsson.musicplayer.util.GroupPosition
 import adnsson.musicplayer.util.LocalizedCategoryHeader
 import adnsson.musicplayer.util.buildCategorizedRows
 import adnsson.musicplayer.util.buildDateAddedRows
@@ -157,19 +159,7 @@ fun ArtistsTabContent(
 
     val (rows, scrollLabels) = remember(filteredArtists, sortOption, isSortAscending) {
         when (sortOption) {
-            ArtistSortOption.SONG_COUNT -> {
-                val flatRows = filteredArtists.mapIndexed { idx, artist ->
-                    val pos = when {
-                        filteredArtists.size == 1 -> GroupPosition.SINGLE
-                        idx == 0 -> GroupPosition.TOP
-                        idx == filteredArtists.lastIndex -> GroupPosition.BOTTOM
-                        else -> GroupPosition.MIDDLE
-                    }
-                    CategorizedRow.Item(artist, idx, pos)
-                }
-                val labels = filteredArtists.map { "${it.songCount}" }
-                flatRows to labels
-            }
+            ArtistSortOption.SONG_COUNT -> buildSongCountRows(filteredArtists) { it.songCount }
             ArtistSortOption.DATE_ADDED -> buildDateAddedRows(filteredArtists, ascending = isSortAscending) { group ->
                 group.songs.maxOfOrNull { it.dateAddedSeconds } ?: 0L
             }
@@ -197,6 +187,7 @@ fun ArtistsTabContent(
     }
 
     val locateScope = rememberCoroutineScope()
+    var categoryJumpFrom by remember { mutableStateOf<Int?>(null) }
     var highlightedArtistName by remember { mutableStateOf<String?>(null) }
     val leadingItemCount = 2
     val currentArtistRowIndex = remember(rows, currentSongId, allSongsMap) {
@@ -335,9 +326,11 @@ fun ArtistsTabContent(
                             is CategorizedRow.Item -> "art_${sortOption.name}_${isSortAscending}_${row.data.name}"
                         }
                     }
-                ) { _, row ->
+                ) { rowIndex, row ->
                     when (row) {
-                        is CategorizedRow.Header -> LocalizedCategoryHeader(row.letter)
+                        is CategorizedRow.Header -> LocalizedCategoryHeader(row.letter) {
+                            categoryJumpFrom = rowIndex
+                        }
                         is CategorizedRow.Item -> {
                             val artist = row.data
                             val shape = groupCardShape(row.position)
@@ -445,6 +438,20 @@ fun ArtistsTabContent(
                         }
                     }
                 }
+            }
+
+            categoryJumpFrom?.let { from ->
+                CategoryJumpSheet(
+                    targets = rows.mapIndexedNotNull { index, row ->
+                        (row as? CategorizedRow.Header)?.let { CategoryJumpTarget(it.letter, index) }
+                    },
+                    selectedRowIndex = from,
+                    onPick = { target ->
+                        categoryJumpFrom = null
+                        locateScope.launch { listState.scrollToItem(target.rowIndex + leadingItemCount) }
+                    },
+                    onDismiss = { categoryJumpFrom = null }
+                )
             }
 
             PillScrollbar(

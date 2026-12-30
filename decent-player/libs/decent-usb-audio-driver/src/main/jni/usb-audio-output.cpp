@@ -702,6 +702,23 @@ void packInt32ToInt16(const uint8_t *src, uint8_t *dst, int numSamples) {
     }
 }
 
+// 16-bit → 24-bit packed: byte terbawah diisi nol (lossless).
+void padInt16ToInt24(const uint8_t *src, uint8_t *dst, int numSamples) {
+    for (int i = 0; i < numSamples; i++) {
+        dst[i * 3]     = 0;
+        dst[i * 3 + 1] = src[i * 2];
+        dst[i * 3 + 2] = src[i * 2 + 1];
+    }
+}
+
+// 24-bit packed → 16-bit: ambil dua byte teratas (DAC hanya mendukung 16-bit).
+void packInt24ToInt16(const uint8_t *src, uint8_t *dst, int numSamples) {
+    for (int i = 0; i < numSamples; i++) {
+        dst[i * 2]     = src[i * 3 + 1];
+        dst[i * 2 + 1] = src[i * 3 + 2];
+    }
+}
+
 // ── Software gain attenuation (in-place on URB buffer, zero malloc) ──
 
 static inline void applySoftwareGainInPlace(uint8_t *buf, int byteLen, int bitDepth, float gain) {
@@ -873,6 +890,10 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioWriteRaw(
         copyDsd32(reinterpret_cast<const uint8_t *>(rawData), ctx->transferBuffer, totalSamples);
     } else if (inputBitDepth == ctx->bitDepth) {
         memcpy(ctx->transferBuffer, rawData, inputBytes);
+    } else if (inputBitDepth == 16 && ctx->bitDepth == 24) {
+        padInt16ToInt24((uint8_t *)rawData, ctx->transferBuffer, totalSamples);
+    } else if (inputBitDepth == 24 && ctx->bitDepth == 16) {
+        packInt24ToInt16((uint8_t *)rawData, ctx->transferBuffer, totalSamples);
     } else if (inputBitDepth == 16 && ctx->bitDepth == 32) {
         padInt16ToInt32((uint8_t *)rawData, ctx->transferBuffer, totalSamples);
     } else if (inputBitDepth == 24 && ctx->bitDepth == 32) {

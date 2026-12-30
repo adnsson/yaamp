@@ -21,6 +21,7 @@ internal fun AboutRow(
     icon: ImageVector,
     position: GroupPosition,
     subtitle: String? = null,
+    below: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null
 ) {
     val shape = groupCardShape(position)
@@ -48,6 +49,7 @@ internal fun AboutRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                below?.invoke()
             }
             if (onClick != null) {
                 Spacer(Modifier.width(Dimens.Space8))

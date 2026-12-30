@@ -3,6 +3,14 @@ package adnsson.musicplayer.player
 import adnsson.musicplayer.MainActivity
 import adnsson.musicplayer.data.artwork.ArtworkBitmapLoader
 import adnsson.musicplayer.player.audio.AudioEqualizerManager
+import adnsson.musicplayer.player.audio.VisualizerAudioSink
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import adnsson.musicplayer.player.audio.DacVolumeForwardingPlayer
 import adnsson.musicplayer.player.audio.DsdAudioRenderer
 import adnsson.musicplayer.player.audio.UsbAudioEngineState
@@ -92,6 +100,10 @@ class MusicPlaybackService : MediaSessionService() {
     private var currentDacKey: String? = null
     private var permissionRequestedForDeviceId = -1
     private var isRebuilding = false
+
+    /** Status float output pada sink player yang sedang dipakai. */
+    private var floatOutputActive = false
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private lateinit var usbManager: UsbManager
     private lateinit var dacProvider: UsbDacStatusProvider
@@ -340,6 +352,16 @@ class MusicPlaybackService : MediaSessionService() {
             .build()
 
         mainHandler.post(enginePoller)
+
+        // EQ dinyalakan/dimatikan: sink harus dibangun ulang (float <-> 16-bit).
+        serviceScope.launch {
+            getEqualizerManager(this@MusicPlaybackService).state
+                .map { it.isEnabled }
+                .distinctUntilChanged()
+                .collect { eqEnabled ->
+                    if (!usbPathActive && floatOutputActive == eqEnabled) rebuildPlayer(false)
+                }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -492,6 +514,8 @@ class MusicPlaybackService : MediaSessionService() {
     private fun createPlayer(useUsb: Boolean): DacVolumeForwardingPlayer {
         val eqManager = getEqualizerManager(this)
         var usbSink: UsbAudioSink? = null
+        // Harus sebelum sink dibuat, agar status EQ yang dibaca sudah benar.
+        eqManager.setLocked(useUsb)
         loadDacSettings(if (useUsb) dacKeyOf(UsbAudioEngineState.dac.value) else null)
 
         val renderersFactory = object : DefaultRenderersFactory(this) {
@@ -523,19 +547,18 @@ class MusicPlaybackService : MediaSessionService() {
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean
             ): AudioSink {
-                val hasLibFlac = try {
-                    Class.forName("androidx.media3.decoder.flac.LibflacAudioRenderer")
-                    true
-                } catch (_: ClassNotFoundException) {
-                    false
-                }
+                // Jalur USB: selalu float, agar decoder FFmpeg tidak menurunkan hi-res ke 16-bit
+                // (EQ terkunci di jalur ini). Jalur biasa: float saat EQ mati, 16-bit saat EQ
+                // nyala karena jalur float Media3 melewati AudioProcessor.
+                val useFloat = useUsb || !eqManager.state.value.isEnabled
+                floatOutputActive = useFloat
 
                 val delegate = DefaultAudioSink.Builder(context)
-                    .setEnableFloatOutput(!hasLibFlac)
+                    .setEnableFloatOutput(useFloat)
                     .setAudioProcessors(arrayOf(eqManager.processor))
                     .build()
 
-                if (!useUsb) return delegate
+                if (!useUsb) return if (useFloat) VisualizerAudioSink(delegate) else delegate
                 return UsbAudioSink(delegate, context).also { usbSink = it }
             }
         }
@@ -614,8 +637,6 @@ class MusicPlaybackService : MediaSessionService() {
         usbSink?.attachToPlayer(exoPlayer)
         usbSink?.setDacVolume(savedDacVolume)
 
-        eqManager.setLocked(useUsb)
-
         val forwarding = DacVolumeForwardingPlayer(
             player = exoPlayer,
             usbAudioSink = usbSink,
@@ -662,6 +683,7 @@ class MusicPlaybackService : MediaSessionService() {
             var index = 0
             var positionMs = 0L
             var playWhenReady = false
+            var wasPrepared = false
             var repeatMode = Player.REPEAT_MODE_OFF
             var shuffle = false
             var params = PlaybackParameters.DEFAULT
@@ -671,6 +693,7 @@ class MusicPlaybackService : MediaSessionService() {
                 index = oldExo.currentMediaItemIndex.coerceAtLeast(0)
                 positionMs = oldExo.currentPosition.coerceAtLeast(0L)
                 playWhenReady = oldExo.playWhenReady
+                wasPrepared = oldExo.playbackState != Player.STATE_IDLE
                 repeatMode = oldExo.repeatMode
                 shuffle = oldExo.shuffleModeEnabled
                 params = oldExo.playbackParameters
@@ -693,9 +716,10 @@ class MusicPlaybackService : MediaSessionService() {
             if (!useUsb) newExo.playbackParameters = params
             if (items.isNotEmpty()) {
                 newExo.setMediaItems(items, index.coerceAtMost(items.lastIndex), positionMs)
-                if (playWhenReady) {
+                // Jalur biasa: siapkan juga saat dijeda, agar toggle EQ tidak membuat player idle.
+                if (playWhenReady || (!useUsb && wasPrepared)) {
                     newExo.prepare()
-                    newExo.playWhenReady = true
+                    newExo.playWhenReady = playWhenReady
                 }
             }
 
@@ -712,6 +736,7 @@ class MusicPlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        serviceScope.cancel()
         mainHandler.removeCallbacksAndMessages(null)
         try {
             unregisterReceiver(usbReceiver)

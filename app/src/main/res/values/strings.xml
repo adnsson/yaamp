@@ -231,6 +231,11 @@
     <string name="dur_5_7">5–7 min</string>
     <string name="dur_7_10">7–10 min</string>
     <string name="dur_10_plus">10+ min</string>
+    <string name="category_jump_title">Jump to category</string>
+    <string name="count_1_5">1–5 songs</string>
+    <string name="count_6_10">6–10 songs</string>
+    <string name="count_11_20">11–20 songs</string>
+    <string name="count_21_plus">21+ songs</string>
 
     <!-- Counts & Metadata Formats -->
     <string name="selected_count_format">%1$d selected</string>
@@ -680,7 +685,7 @@
     <string name="widget_default_artist">Play some music</string>
 
     <!-- About & Updates -->
-    <string name="about_tagline">Just PLUG your DAC/earphone and PLAY some music!</string>
+    <string name="about_tagline">PLUG in your DAC &amp; PLAY!</string>
     <string name="about_thanks">Special thanks</string>
     <string name="about_library">Library used</string>
     <string name="about_third_party">Third party sources</string>

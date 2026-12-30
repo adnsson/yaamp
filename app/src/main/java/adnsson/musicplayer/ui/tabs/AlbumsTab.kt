@@ -1,5 +1,7 @@
 package adnsson.musicplayer.ui.tabs
 
+import adnsson.musicplayer.ui.components.sheet.CategoryJumpSheet
+import adnsson.musicplayer.ui.components.sheet.CategoryJumpTarget
 import adnsson.musicplayer.ui.components.sheet.LibraryItemOptionsSheet
 import adnsson.musicplayer.R
 import adnsson.musicplayer.model.AlbumGroup
@@ -242,6 +244,7 @@ fun AlbumsTabContent(
         }
     }
 
+    var categoryJumpFrom by remember { mutableStateOf<Int?>(null) }
     var highlightedAlbumId by remember { mutableStateOf<Long?>(null) }
     val leadingItemCount = 1
     val currentAlbumRowIndex = remember(categorizedRows, currentSongId, allSongsMap) {
@@ -389,14 +392,14 @@ fun AlbumsTabContent(
                                 is AlbumGridRow.AlbumCell -> "album_grid"
                             }
                         }
-                    ) { _, row ->
+                    ) { rowIndex, row ->
                         when (row) {
                             is AlbumGridRow.SectionHeader -> {
                                 Box(modifier = Modifier.padding(horizontal = if (isGridView) 0.dp else Dimens.Space16)) {
                                     if (row.isLocalizedKey) {
-                                        LocalizedCategoryHeader(label = row.label)
+                                        LocalizedCategoryHeader(label = row.label) { categoryJumpFrom = rowIndex }
                                     } else {
-                                        PreferenceCategoryHeader(letter = row.label)
+                                        PreferenceCategoryHeader(letter = row.label) { categoryJumpFrom = rowIndex }
                                     }
                                 }
                             }
@@ -456,6 +459,22 @@ fun AlbumsTabContent(
                             }
                         }
                     }
+                }
+
+                categoryJumpFrom?.let { from ->
+                    CategoryJumpSheet(
+                        targets = categorizedRows.mapIndexedNotNull { index, row ->
+                            (row as? AlbumGridRow.SectionHeader)?.let {
+                                CategoryJumpTarget(it.label, index, localized = it.isLocalizedKey)
+                            }
+                        },
+                        selectedRowIndex = from,
+                        onPick = { target ->
+                            categoryJumpFrom = null
+                            scope.launch { gridState.scrollToItem(target.rowIndex + leadingItemCount) }
+                        },
+                        onDismiss = { categoryJumpFrom = null }
+                    )
                 }
 
                 GridPillScrollbar(

@@ -5,6 +5,12 @@ import adnsson.musicplayer.R
 import adnsson.musicplayer.ui.theme.Dimens
 import androidx.compose.animation.core.*
 import androidx.compose.animation.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.rounded.*
@@ -128,6 +134,36 @@ fun <T> buildDateAddedRows(
     return rows to labels
 }
 
+fun songCountBucketLabel(count: Int): String = when {
+    count <= 5 -> "1–5 songs"
+    count <= 10 -> "6–10 songs"
+    count <= 20 -> "11–20 songs"
+    else -> "21+ songs"
+}
+
+/** [items] harus sudah terurut menurut jumlah lagu. */
+fun <T> buildSongCountRows(
+    items: List<T>,
+    countSelector: (T) -> Int
+): Pair<List<CategorizedRow<T>>, List<String>> {
+    val rows = mutableListOf<CategorizedRow<T>>()
+    val labels = mutableListOf<String>()
+    var start = 0
+    while (start < items.size) {
+        val key = songCountBucketLabel(countSelector(items[start]))
+        var end = start
+        while (end < items.size && songCountBucketLabel(countSelector(items[end])) == key) end++
+        rows.add(CategorizedRow.Header(key))
+        labels.add("${countSelector(items[start])}")
+        for (k in start until end) {
+            rows.add(CategorizedRow.Item(items[k], k, groupPositionFor(k - start, end - start)))
+            labels.add("${countSelector(items[k])}")
+        }
+        start = end
+    }
+    return rows to labels
+}
+
 fun durationBucketLabel(durationMs: Long): String {
     val min = durationMs / 60_000L
     return when {
@@ -181,6 +217,10 @@ fun localizedBucketLabel(label: String): String = when (label) {
     "This Week" -> stringResource(R.string.bucket_this_week)
     "This Month" -> stringResource(R.string.bucket_this_month)
     "Unknown" -> stringResource(R.string.bucket_unknown)
+    "1–5 songs" -> stringResource(R.string.count_1_5)
+    "6–10 songs" -> stringResource(R.string.count_6_10)
+    "11–20 songs" -> stringResource(R.string.count_11_20)
+    "21+ songs" -> stringResource(R.string.count_21_plus)
     "< 2 min" -> stringResource(R.string.dur_lt2)
     "2–3 min" -> stringResource(R.string.dur_2_3)
     "3–4 min" -> stringResource(R.string.dur_3_4)
@@ -192,21 +232,55 @@ fun localizedBucketLabel(label: String): String = when (label) {
 }
 
 @Composable
-fun LocalizedCategoryHeader(label: String) {
-    PreferenceCategoryHeader(localizedBucketLabel(label))
+fun LocalizedCategoryHeader(label: String, onClick: (() -> Unit)? = null) {
+    PreferenceCategoryHeader(localizedBucketLabel(label), onClick)
 }
 
 @Composable
-fun PreferenceCategoryHeader(letter: String) {
-    Text(
-        text = letter,
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
+fun PreferenceCategoryHeader(letter: String, onClick: (() -> Unit)? = null) {
+    if (onClick == null) {
+        Text(
+            text = letter,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = Dimens.Space24, end = Dimens.Space24, top = Dimens.Space14, bottom = Dimens.Space6)
+        )
+        return
+    }
+    // Area sentuh hanya selebar label; posisi teks sama dengan header biasa.
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = Dimens.Space24, end = Dimens.Space24, top = Dimens.Space14, bottom = Dimens.Space6)
-    )
+            .padding(start = Dimens.Space16, end = Dimens.Space16, top = Dimens.Space8)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .clip(CircleShape)
+                .clickable(onClickLabel = stringResource(R.string.category_jump_title), onClick = onClick)
+                .padding(horizontal = Dimens.Space8, vertical = Dimens.Space6)
+        ) {
+            Text(
+                text = letter,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+            Spacer(modifier = Modifier.width(Dimens.Space4))
+            Icon(
+                imageVector = Icons.Rounded.UnfoldMore,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(Dimens.Space16)
+            )
+        }
+    }
 }
 
 fun groupPositionFor(index: Int, totalSize: Int): GroupPosition = when {

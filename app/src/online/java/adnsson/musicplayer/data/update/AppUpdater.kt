@@ -9,6 +9,7 @@ import android.os.Build
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -52,7 +53,11 @@ internal object AppUpdater {
         return false
     }
 
-    suspend fun install(context: Context, update: Update) = withContext(Dispatchers.IO) {
+    suspend fun install(
+        context: Context,
+        update: Update,
+        onProgress: (Float) -> Unit
+    ) = withContext(Dispatchers.IO) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(context.packageName)
@@ -60,7 +65,26 @@ internal object AppUpdater {
         try {
             installer.openSession(id).use { session ->
                 session.openWrite("update.apk", 0, -1).use { out ->
-                    open(update.url).inputStream.use { it.copyTo(out) }
+                    val connection = open(update.url)
+                    val total = connection.contentLengthLong
+                    connection.inputStream.use { input ->
+                        val buffer = ByteArray(64 * 1024)
+                        var done = 0L
+                        var percent = -1
+                        while (true) {
+                            ensureActive()
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            out.write(buffer, 0, read)
+                            done += read
+                            // hanya kirim saat persennya berubah
+                            val now = if (total > 0) (done * 100 / total).toInt() else -1
+                            if (now != percent) {
+                                percent = now
+                                onProgress(now / 100f)
+                            }
+                        }
+                    }
                     session.fsync(out)
                 }
                 val callback = PendingIntent.getBroadcast(
