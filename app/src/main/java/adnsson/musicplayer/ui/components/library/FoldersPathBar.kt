@@ -1,6 +1,7 @@
 package adnsson.musicplayer.ui.components.library
 
 import adnsson.musicplayer.R
+import adnsson.musicplayer.data.storage.isInStorage
 import adnsson.musicplayer.model.FolderSortOption
 import adnsson.musicplayer.ui.components.buttons.LibrarySortCircleButton
 import adnsson.musicplayer.ui.theme.Dimens
@@ -52,30 +53,22 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-internal const val VIRTUAL_STORAGE_ROOT = "/__storage_root__"
-
-internal data class StorageVolumeEntry(
-    val realPath: String,
-    val label: String,
-    val isPrimary: Boolean
-)
-
 @Composable
 internal fun FoldersPathBar(
     rootPath: String,
     currentPath: String,
-    storageVolumes: List<StorageVolumeEntry>,
+    storageLabels: Map<String, String>,
     isSelectionMode: Boolean,
     songCount: Int,
     sortOption: FolderSortOption,
     isSortAscending: Boolean,
     onChangeSort: (FolderSortOption) -> Unit,
     onNavigateBack: (String) -> Unit,
-    onResolveParentPath: (String) -> String,
     headerOffsetDp: Animatable<Float, *>,
-    headerAlpha: Animatable<Float, *>
+    headerAlpha: Animatable<Float, *>,
+    showTrailing: Boolean = true
 ) {
-    val canNavigateUp = currentPath != rootPath
+    val canNavigateUp = currentPath.length > rootPath.length
     val navigateUpDesc = stringResource(R.string.navigate_up_desc)
 
     val primaryContainerColor = MaterialTheme.colorScheme.primaryContainer
@@ -129,38 +122,17 @@ internal fun FoldersPathBar(
         endRadius = 21.dp
     )
 
-    val storageRootLabel = stringResource(R.string.storage_root)
-    val internalRootLabel = stringResource(R.string.internal_storage)
-
-    val breadcrumbs = remember(rootPath, currentPath, storageVolumes, storageRootLabel, internalRootLabel) {
+    val rootLabel = stringResource(R.string.storage_root)
+    val breadcrumbs = remember(rootPath, currentPath, rootLabel, storageLabels) {
         val list = mutableListOf<Pair<String, String>>()
-        if (rootPath == VIRTUAL_STORAGE_ROOT) {
-            list.add(storageRootLabel to VIRTUAL_STORAGE_ROOT)
-            val activeVol = storageVolumes.firstOrNull { vol ->
-                currentPath.equals(vol.realPath, ignoreCase = true) ||
-                    currentPath.startsWith("${vol.realPath}/", ignoreCase = true)
-            }
-            if (activeVol != null) {
-                list.add(activeVol.label to activeVol.realPath)
-                if (currentPath.length > activeVol.realPath.length) {
-                    val rel = currentPath.removePrefix("${activeVol.realPath}/")
-                    var acc = activeVol.realPath
-                    rel.split('/').filter { it.isNotEmpty() }.forEach { segment ->
-                        acc = "$acc/$segment"
-                        list.add(segment to acc)
-                    }
-                }
-            }
-        } else {
-            val singleLabel = storageVolumes.firstOrNull()?.label ?: internalRootLabel
-            list.add(singleLabel to rootPath)
-            if (currentPath.length > rootPath.length) {
-                val rel = currentPath.removePrefix("$rootPath/")
-                var acc = rootPath
-                rel.split('/').filter { it.isNotEmpty() }.forEach { segment ->
-                    acc = "$acc/$segment"
-                    list.add(segment to acc)
-                }
+        if (rootPath !in storageLabels) list.add(rootLabel to rootPath)
+        val volume = storageLabels.keys.firstOrNull { currentPath.isInStorage(it) }
+        if (volume != null) {
+            list.add(storageLabels.getValue(volume) to volume)
+            var acc: String = volume
+            currentPath.drop(volume.length).split('/').filter { it.isNotEmpty() }.forEach { segment ->
+                acc = "$acc/$segment"
+                list.add(segment to acc)
             }
         }
         list
@@ -211,13 +183,14 @@ internal fun FoldersPathBar(
                         .height(42.dp)
                         .clip(backButtonShape)
                         .clickable(enabled = canNavigateUp) {
-                            onNavigateBack(onResolveParentPath(currentPath))
+                            onNavigateBack(breadcrumbs.getOrNull(breadcrumbs.lastIndex - 1)?.second ?: rootPath)
                         }
                 ) {
                     Box(
                         contentAlignment = Alignment.CenterStart,
                         modifier = Modifier.fillMaxSize()
                     ) {
+                        // Titik tengah terkunci di x = 21.dp baik saat di home maupun subfolder
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
@@ -312,28 +285,30 @@ internal fun FoldersPathBar(
                 }
             }
 
-            Spacer(modifier = Modifier.width(Dimens.Space8))
+            if (showTrailing) {
+                Spacer(modifier = Modifier.width(Dimens.Space8))
 
-            if (!isSelectionMode) {
-                LibrarySortCircleButton(
-                    sortOptions = listOf(
-                        FolderSortOption.NAME to stringResource(R.string.sort_title),
-                        FolderSortOption.SONG_COUNT to stringResource(R.string.sort_song_count),
-                        FolderSortOption.DATE_ADDED to stringResource(R.string.sort_date_added)
-                    ),
-                    selectedSort = sortOption,
-                    isSortAscending = isSortAscending,
-                    onSelectSort = onChangeSort
-                )
-            } else {
-                Text(
-                    text = stringResource(R.string.songs_count_format, songCount),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.End
-                )
+                if (!isSelectionMode) {
+                    LibrarySortCircleButton(
+                        sortOptions = listOf(
+                            FolderSortOption.NAME to stringResource(R.string.sort_title),
+                            FolderSortOption.SONG_COUNT to stringResource(R.string.sort_song_count),
+                            FolderSortOption.DATE_ADDED to stringResource(R.string.sort_date_added)
+                        ),
+                        selectedSort = sortOption,
+                        isSortAscending = isSortAscending,
+                        onSelectSort = onChangeSort
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.songs_count_format, songCount),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.End
+                    )
+                }
             }
         }
     }

@@ -1,5 +1,8 @@
 package adnsson.musicplayer.app
 
+import adnsson.musicplayer.data.storage.isInStorage
+import adnsson.musicplayer.data.storage.rememberStorageRoots
+import androidx.compose.runtime.rememberUpdatedState
 import adnsson.musicplayer.R
 import adnsson.musicplayer.data.audio.AudioQualityIndex
 import adnsson.musicplayer.data.playlist.PlaylistDao
@@ -89,6 +92,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val MEDIA_CHANGE_DEBOUNCE_MS = 1500L
+private const val STORAGE_SCAN_DELAY_MS = 1500L
+private const val SCANNED_STORAGE_KEY = "scanned_storage"
 private const val HOME_EXIT_BACK_INTERVAL_MS = 2000L
 private const val MIN_INITIAL_SCAN_OVERLAY_MS = 850L
 private const val MAX_INITIAL_SCAN_OVERLAY_MS = 8000L
@@ -120,7 +125,7 @@ fun MusicPlayerRoot(
 
     val hasPermission by rememberHasAudioPermission(settings.prefs)
     var hasAllFilesAccess by remember { mutableStateOf(repository.hasAllFilesAccess()) }
-    val library = remember(repository) { MusicLibrary(repository) }
+    val library = remember(repository) { MusicLibrary(repository) { settings.scanFilter } }
     var isRefreshingLibrary by remember { mutableStateOf(false) }
 
     DisposableEffect(context) {
@@ -223,6 +228,31 @@ fun MusicPlayerRoot(
     }
 
     val lists = rememberLibraryLists(allSongs, sorting)
+    val storageRoots = rememberStorageRoots(context)
+    // Disimpan di prefs supaya perubahan saat app tertutup juga terdeteksi.
+    val storageSignature = storageRoots.map { it.path }.sorted().joinToString("|")
+    LaunchedEffect(storageSignature, canReadLibrary) {
+        if (!canReadLibrary) return@LaunchedEffect
+        val scanned = settings.prefs.getString(SCANNED_STORAGE_KEY, null)
+        if (scanned != null && scanned != storageSignature) {
+            // Beri waktu sistem menyelesaikan pemasangan sebelum dipindai.
+            delay(STORAGE_SCAN_DELAY_MS)
+            library.onStorageChanged()
+        }
+        settings.prefs.edit().putString(SCANNED_STORAGE_KEY, storageSignature).apply()
+    }
+    val storageKinds = storageRoots.map { it.kind }.distinct()
+    // Pilihan diabaikan selama penyimpanannya tidak terpasang.
+    val storageFilter = settings.libraryStorage?.takeIf { storageKinds.size > 1 && it in storageKinds }
+    val libraryLists = if (storageFilter == null) {
+        lists
+    } else {
+        val storageSongs = remember(allSongs, storageRoots, storageFilter) {
+            val paths = storageRoots.filter { it.kind == storageFilter }.map { it.path }
+            allSongs.filter { song -> paths.any { song.filePath.isInStorage(it) } }
+        }
+        rememberLibraryLists(storageSongs, sorting)
+    }
     val search = rememberSearchResults(lists, playlists, nav.search.query, nav.search.filter)
     val stats = rememberPlayStats(allSongs, currentSongId, playback.isPlaying)
     val home = rememberHomeData(allSongs, songsById, stats)
@@ -231,6 +261,9 @@ fun MusicPlayerRoot(
 
     val actions = rememberSongActions(playerController, nav, playlistDao, playlistsState, library)
     val files = rememberPlaylistFileActions(repository, playlistDao, allSongs, songsById)
+
+    LaunchedEffect(settings.scanFilter) { library.onScanFilterChanged() }
+    val latestRefreshLibrary by rememberUpdatedState(onRefreshLibrary)
 
     val app = remember(repository, playlistDao, playerController, settings, nav, pagers, actions, files) {
         AppController(
@@ -245,7 +278,10 @@ fun MusicPlayerRoot(
             actions = actions,
             files = files,
             scope = scope,
-            searchFocusRequester = searchFocusRequester
+            searchFocusRequester = searchFocusRequester,
+            library = library,
+            scanNow = { latestRefreshLibrary() },
+            isScanning = { isRefreshingLibrary }
         )
     }
 
@@ -265,6 +301,9 @@ fun MusicPlayerRoot(
         songsById = songsById,
         playlists = playlists,
         lists = lists,
+        libraryLists = libraryLists,
+        storageKinds = storageKinds,
+        storageFilter = storageFilter,
         search = search,
         stats = stats,
         home = home,

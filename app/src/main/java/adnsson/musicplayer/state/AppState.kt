@@ -1,5 +1,6 @@
 package adnsson.musicplayer.state
 
+import adnsson.musicplayer.data.storage.StorageKind
 import adnsson.musicplayer.R
 import adnsson.musicplayer.app.LibraryScrollStates
 import adnsson.musicplayer.app.RootPagers
@@ -188,7 +189,10 @@ class AppController(
     val actions: SongActions,
     val files: PlaylistFileActions,
     val scope: CoroutineScope,
-    val searchFocusRequester: FocusRequester
+    val searchFocusRequester: FocusRequester,
+    val library: MusicLibrary,
+    val scanNow: () -> Unit,
+    val isScanning: () -> Boolean
 )
 
 @Immutable
@@ -197,6 +201,10 @@ class AppData(
     val songsById: Map<Long, Song>,
     val playlists: List<PlaylistEntity>,
     val lists: LibraryLists,
+    /** Isi tab Library, sudah disaring sesuai penyimpanan pilihan. */
+    val libraryLists: LibraryLists,
+    val storageKinds: List<StorageKind>,
+    val storageFilter: StorageKind?,
     val search: SearchResults,
     val stats: PlayStats,
     val home: HomeData,

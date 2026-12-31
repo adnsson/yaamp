@@ -1,5 +1,11 @@
 package adnsson.musicplayer.ui.components.library
 
+import adnsson.musicplayer.data.storage.StorageKind
+import adnsson.musicplayer.ui.components.buttons.LibraryCoupledActionButtons
+import androidx.compose.material.icons.rounded.AllInclusive
+import androidx.compose.material.icons.rounded.SdCard
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
@@ -60,6 +66,9 @@ fun LibraryTopTabHeader(
     onSelectTab: (LibraryTab) -> Unit,
     trailingActions: @Composable RowScope.() -> Unit,
     onOpenTabSettings: () -> Unit,
+    storageKinds: List<StorageKind>,
+    storageFilter: StorageKind?,
+    onSelectStorage: (StorageKind?) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val activeTitle = stringResource(selectedTab.labelRes())
@@ -79,7 +88,10 @@ fun LibraryTopTabHeader(
                 selectedTab = selectedTab,
                 tabs = tabs,
                 onSelectTab = onSelectTab,
-                onOpenTabSettings = onOpenTabSettings
+                onOpenTabSettings = onOpenTabSettings,
+                storageKinds = storageKinds,
+                storageFilter = storageFilter,
+                onSelectStorage = onSelectStorage
             )
 
             Spacer(modifier = Modifier.height(Dimens.Space8))
@@ -133,7 +145,10 @@ private fun LibraryTabTitleMenu(
     selectedTab: LibraryTab,
     tabs: List<LibraryTab>,
     onSelectTab: (LibraryTab) -> Unit,
-    onOpenTabSettings: () -> Unit
+    onOpenTabSettings: () -> Unit,
+    storageKinds: List<StorageKind>,
+    storageFilter: StorageKind?,
+    onSelectStorage: (StorageKind?) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -156,23 +171,78 @@ private fun LibraryTabTitleMenu(
         }
 
         if (expanded) {
-            val actions = tabs.map { tab ->
+            LibraryMenuSheet(
+                selectedTab = selectedTab,
+                tabs = tabs,
+                onSelectTab = onSelectTab,
+                onOpenTabSettings = onOpenTabSettings,
+                storageKinds = storageKinds,
+                storageFilter = storageFilter,
+                onSelectStorage = onSelectStorage,
+                onDismiss = { expanded = false }
+            )
+        }
+    }
+}
+
+/** Menu tujuan Library; dipakai oleh judul tab dan tekan lama tab Library di bawah. */
+@Composable
+fun LibraryMenuSheet(
+    selectedTab: LibraryTab?,
+    tabs: List<LibraryTab>,
+    onSelectTab: (LibraryTab) -> Unit,
+    onOpenTabSettings: () -> Unit,
+    storageKinds: List<StorageKind>,
+    storageFilter: StorageKind?,
+    onSelectStorage: (StorageKind?) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var pickingStorage by remember { mutableStateOf(false) }
+
+    if (pickingStorage) {
+        val options: List<StorageKind?> = listOf<StorageKind?>(null) + storageKinds
+        ExpressiveActionBottomSheet(
+            title = stringResource(R.string.storage_filter_title),
+            actions = options.map { kind ->
+                SheetMenuAction(
+                    label = stringResource(kind.filterLabelRes()),
+                    icon = kind.filterIcon(),
+                    isSelected = kind == storageFilter,
+                    onClick = { onSelectStorage(kind) }
+                )
+            },
+            onDismiss = onDismiss
+        )
+    } else {
+        val openSettings = {
+            onDismiss()
+            onOpenTabSettings()
+        }
+        ExpressiveActionBottomSheet(
+            title = stringResource(R.string.nav_library),
+            actions = tabs.map { tab ->
                 SheetMenuAction(
                     label = stringResource(tab.labelRes()),
                     icon = tab.menuIcon(),
                     isSelected = tab == selectedTab,
                     onClick = { onSelectTab(tab) }
                 )
-            }
-            ExpressiveActionBottomSheet(
-                title = stringResource(R.string.nav_library),
-                actions = actions,
-                titleAction = {
+            },
+            titleAction = {
+                if (storageKinds.size > 1) {
+                    LibraryCoupledActionButtons(
+                        primaryLabel = stringResource(R.string.storage_filter_title),
+                        primaryIcon = storageFilter.filterIcon(),
+                        onPrimaryClick = { pickingStorage = true },
+                        secondaryLabel = stringResource(R.string.settings_title),
+                        secondaryIcon = Icons.Rounded.Settings,
+                        onSecondaryClick = openSettings,
+                        iconOnly = true,
+                        height = 38.dp
+                    )
+                } else {
                     Surface(
-                        onClick = {
-                            expanded = false
-                            onOpenTabSettings()
-                        },
+                        onClick = openSettings,
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         modifier = Modifier.size(38.dp)
@@ -186,11 +256,25 @@ private fun LibraryTabTitleMenu(
                             )
                         }
                     }
-                },
-                onDismiss = { expanded = false }
-            )
-        }
+                }
+            },
+            onDismiss = onDismiss
+        )
     }
+}
+
+private fun StorageKind?.filterLabelRes(): Int = when (this) {
+    null -> R.string.storage_filter_all
+    StorageKind.INTERNAL -> R.string.internal_storage
+    StorageKind.SD_CARD -> R.string.sd_card_storage
+    StorageKind.USB -> R.string.usb_storage
+}
+
+private fun StorageKind?.filterIcon(): ImageVector = when (this) {
+    null -> Icons.Rounded.AllInclusive
+    StorageKind.INTERNAL -> Icons.Rounded.Storage
+    StorageKind.SD_CARD -> Icons.Rounded.SdCard
+    StorageKind.USB -> Icons.Rounded.Usb
 }
 
 internal fun LibraryTab.labelRes(): Int = when (this) {

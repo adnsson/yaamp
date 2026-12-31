@@ -1,5 +1,16 @@
 package adnsson.musicplayer.app
 
+import adnsson.musicplayer.ui.components.library.LibraryMenuSheet
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalViewConfiguration
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import adnsson.musicplayer.ui.screens.settings.SettingsCategory
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.graphicsLayer
@@ -205,6 +216,9 @@ private fun RootTopBar(
             LibraryTopTabHeader(
                 selectedTab = activeLibraryTab,
                 tabs = pagers.libraryTabs,
+                storageKinds = data.storageKinds,
+                storageFilter = data.storageFilter,
+                onSelectStorage = app.settings::updateLibraryStorage,
                 onOpenTabSettings = {
                     app.nav.openSettings(SettingsCategory.LIBRARY_TABS, returnToLyrics = false)
                 },
@@ -221,21 +235,21 @@ private fun RootTopBar(
                     val isSearchTab = activeLibraryTab == LibraryTab.SEARCH
                     val songFilter = app.sorting.songFilter
                     val refinedQualities = AudioQualityIndex.refined
-                    val filteredSongCount = remember(data.lists.songs, songFilter, refinedQualities) {
-                        if (songFilter.isActive) data.lists.songs.count(songFilter::matches)
-                        else data.lists.songs.size
+                    val filteredSongCount = remember(data.libraryLists.songs, songFilter, refinedQualities) {
+                        if (songFilter.isActive) data.libraryLists.songs.count(songFilter::matches)
+                        else data.libraryLists.songs.size
                     }
                     StandaloneSearchPillButton(
                         isActive = isTabFilterOpen,
                         contentDescription = stringResource(R.string.nav_search),
                         count = when (activeLibraryTab) {
                             LibraryTab.SONGS -> filteredSongCount
-                            LibraryTab.ARTISTS -> data.lists.artists.size
-                            LibraryTab.ALBUMS -> data.lists.albums.size
-                            LibraryTab.FOLDERS -> data.lists.folders.size
+                            LibraryTab.ARTISTS -> data.libraryLists.artists.size
+                            LibraryTab.ALBUMS -> data.libraryLists.albums.size
+                            LibraryTab.FOLDERS -> data.libraryLists.folders.size
                             LibraryTab.PLAYLISTS -> data.playlists.size
-                            LibraryTab.GENRES -> data.lists.genres.size
-                            LibraryTab.YEARS -> data.lists.years.size
+                            LibraryTab.GENRES -> data.libraryLists.genres.size
+                            LibraryTab.YEARS -> data.libraryLists.years.size
                             LibraryTab.SEARCH -> null
                         },
                         onClick = onClick@{
@@ -270,6 +284,7 @@ private fun RootBottomBar(
     val hasSong = data.currentSong != null
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    var showLibraryMenu by remember { mutableStateOf(false) }
 
     NavigationBar(
         modifier = Modifier.pointerInput(hasSong, nav.isMiniPlayerDismissed) {
@@ -304,9 +319,33 @@ private fun RootBottomBar(
                 RootTab.LIBRARY -> pagers.activeRootTab == tab && !pagers.isSearchActive
                 else -> pagers.activeRootTab == tab
             }
+            // Tekan lama tab Library membuka menu tujuan.
+            val interaction = remember { MutableInteractionSource() }
+            var isLongPress by remember { mutableStateOf(false) }
+            val haptic = LocalHapticFeedback.current
+            val longPressMillis = LocalViewConfiguration.current.longPressTimeoutMillis
+            if (tab == RootTab.LIBRARY) {
+                LaunchedEffect(interaction) {
+                    interaction.interactions.collectLatest { event ->
+                        if (event is PressInteraction.Press) {
+                            isLongPress = false
+                            delay(longPressMillis)
+                            isLongPress = true
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            showLibraryMenu = true
+                        }
+                    }
+                }
+            }
             NavigationBarItem(
                 selected = isSelected,
-                onClick = {
+                interactionSource = interaction,
+                onClick = onClick@{
+                    // Lepas setelah tekan lama tidak dihitung sebagai ketukan.
+                    if (isLongPress) {
+                        isLongPress = false
+                        return@onClick
+                    }
                     // Ikon menciut lalu kembali ke bentuk semula.
                     app.scope.launch {
                         iconScale.animateTo(0.7f, tween(90))
@@ -350,5 +389,28 @@ private fun RootBottomBar(
                 label = { Text(label, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) }
             )
         }
+    }
+    if (showLibraryMenu) {
+        LibraryMenuSheet(
+            selectedTab = pagers.activeLibraryTab.takeIf { pagers.activeRootTab == RootTab.LIBRARY },
+            tabs = pagers.libraryTabs,
+            onSelectTab = { target ->
+                val index = pagers.libraryTabs.indexOf(target)
+                if (index >= 0) {
+                    focusManager.clearFocus(force = true)
+                    keyboardController?.hide()
+                    tabFilterOpenMap.clear()
+                    app.scope.launch {
+                        pagers.library.scrollToPage(index)
+                        pagers.root.animateScrollToPage(RootTab.LIBRARY.ordinal)
+                    }
+                }
+            },
+            onOpenTabSettings = { nav.openSettings(SettingsCategory.LIBRARY_TABS, returnToLyrics = false) },
+            storageKinds = data.storageKinds,
+            storageFilter = data.storageFilter,
+            onSelectStorage = app.settings::updateLibraryStorage,
+            onDismiss = { showLibraryMenu = false }
+        )
     }
 }

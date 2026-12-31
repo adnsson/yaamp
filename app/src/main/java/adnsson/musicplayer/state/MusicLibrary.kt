@@ -1,5 +1,6 @@
 package adnsson.musicplayer.state
 
+import adnsson.musicplayer.model.ScanFilter
 import adnsson.musicplayer.R
 import adnsson.musicplayer.data.library.buildGenreBuckets
 import adnsson.musicplayer.data.library.buildYearBuckets
@@ -64,7 +65,31 @@ private fun normalizePathKey(rawPath: String): String {
 }
 
 @Stable
-class MusicLibrary(private val repository: AudioRepository) {
+class MusicLibrary(
+    private val repository: AudioRepository,
+    private val scanFilter: () -> ScanFilter = { ScanFilter() }
+) {
+    /** Semua folder berisi lagu (termasuk yang dikecualikan) beserta jumlah lagunya. */
+    var scannedFolders: Map<String, Int> by mutableStateOf(emptyMap())
+        private set
+
+    private var appliedFilter: ScanFilter? = null
+
+    private fun applyScanFilter(songs: List<Song>): List<Song> {
+        val filter = scanFilter()
+        appliedFilter = filter
+        scannedFolders = songs.mapNotNull { File(it.filePath).parent }.groupingBy { it }.eachCount()
+        return songs.filter(filter::allows)
+    }
+
+    /** Muat ulang hanya bila filter berbeda dari yang terakhir dipakai. */
+    suspend fun onScanFilterChanged() {
+        val applied = appliedFilter ?: return
+        if (applied == scanFilter()) return
+        reloadMutex.withLock { lastStamp = null }
+        reload()
+    }
+
     var allSongs: List<Song> by mutableStateOf(emptyList())
         private set
 
@@ -148,7 +173,7 @@ class MusicLibrary(private val repository: AudioRepository) {
         // Muat pertama: tampilkan snapshot terakhir dulu (beserta override tag), baru pindai ulang bila sudah basi.
         if (!forceRescan && allSongs.isEmpty()) {
             repository.loadCachedSongs()?.let { (cached, isCurrent) ->
-                val resolvedCached = applyOverrides(cached)
+                val resolvedCached = applyScanFilter(applyOverrides(cached))
                 allSongs = resolvedCached
                 withContext(Dispatchers.Default) { ArtworkResolver.updateIndex(resolvedCached) }
                 if (isCurrent) {
@@ -160,7 +185,7 @@ class MusicLibrary(private val repository: AudioRepository) {
             }
         }
 
-        val songs = applyOverrides(repository.loadAllSongs(forceRescan))
+        val songs = applyScanFilter(applyOverrides(repository.loadAllSongs(forceRescan)))
         lastStamp = stamp
         // Hindari recomposition dan penghitungan ulang grouping/sorting bila isinya identik.
         if (songs != allSongs || forceRescan) {
@@ -170,6 +195,15 @@ class MusicLibrary(private val repository: AudioRepository) {
         }
         hasLoaded = true
         yearFillRequest++
+    }
+
+    /** SD card/OTG dipasang atau dicabut: versi MediaStore belum tentu berubah, jadi pindai ulang dipaksa. */
+    suspend fun onStorageChanged() {
+        reloadMutex.withLock {
+            lastStamp = null
+            repository.invalidateLibrarySnapshotOnly()
+        }
+        reload()
     }
 
     suspend fun onTagsSaved(editedSongs: List<Song>) {

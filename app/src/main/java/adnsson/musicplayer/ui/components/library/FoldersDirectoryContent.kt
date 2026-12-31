@@ -1,5 +1,8 @@
 package adnsson.musicplayer.ui.components.library
 
+import adnsson.musicplayer.data.storage.StorageKind
+import adnsson.musicplayer.data.storage.StorageRoot
+import adnsson.musicplayer.data.storage.isInStorage
 import adnsson.musicplayer.data.audio.startsWith
 import adnsson.musicplayer.model.FolderGroup
 import adnsson.musicplayer.model.FolderSortOption
@@ -57,12 +60,10 @@ internal fun buildDirectoryContent(
         }
     }
 
-    val isStorageRoot = targetPath == VIRTUAL_STORAGE_ROOT
     val leafPaths = HashSet<String>()
     val mappedSubFolders = subFolderSongsMap.map { (path, songs) ->
         val distinctSongs = songs.distinctBy { it.id }
-        val isLeafSongOnlyFolder = !isStorageRoot &&
-            path !in subFolderHasNestedDirs &&
+        val isLeafSongOnlyFolder = path !in subFolderHasNestedDirs &&
             (path in subFolderHasDirectSongs || distinctSongs.isNotEmpty())
         if (isLeafSongOnlyFolder) {
             leafPaths.add(path)
@@ -79,7 +80,6 @@ internal fun buildDirectoryContent(
             songs = distinctSongs
         )
     }
-
 
     val sortedSubFolders = when (sortOption) {
         FolderSortOption.NAME -> if (isSortAscending) {
@@ -118,5 +118,32 @@ internal fun buildDirectoryContent(
         leafFolderPaths = leafPaths,
         directSongs = sortedDirectSongs,
         allRecursiveSongs = (sortedSubFolders.flatMap { it.songs } + sortedDirectSongs).distinctBy { it.id }
+    )
+}
+
+/** Isi root: satu baris per penyimpanan, urutannya tetap. */
+internal fun buildStorageContent(
+    folders: List<FolderGroup>,
+    volumes: List<StorageRoot>,
+    labels: Map<String, String>
+): ExplorerDirectoryContent {
+    val rows = volumes.map { volume ->
+        val songs = folders.filter { it.path.isInStorage(volume.path) }
+            .flatMap { it.songs }
+            .distinctBy { it.id }
+        FolderGroup(
+            path = volume.path,
+            name = labels[volume.path].orEmpty(),
+            songCount = songs.size,
+            coverUri = null,
+            songs = songs
+        )
+    }
+    return ExplorerDirectoryContent(
+        subFolders = rows,
+        leafFolderPaths = emptySet(),
+        directSongs = emptyList(),
+        allRecursiveSongs = rows.flatMap { it.songs }.distinctBy { it.id },
+        storageKinds = volumes.associate { it.path to it.kind }
     )
 }

@@ -128,7 +128,7 @@ fun LibraryPage(
                 LibraryTab.FOLDERS -> FoldersLibraryTab(app, data, currentSong, isFilterOpen, onCloseFilter, isHeaderRevealed)
                 LibraryTab.PLAYLISTS -> PlaylistsLibraryTab(app, data, isFilterOpen, onCloseFilter, isHeaderRevealed)
                 LibraryTab.GENRES -> CategoryTabContent(
-                    categories = data.lists.genres,
+                    categories = data.libraryLists.genres,
                     categoryIcon = Icons.Rounded.Category,
                     emptyMessage = stringResource(R.string.empty_genres_library),
                     isSortAscending = app.sorting.genres.ascending,
@@ -141,7 +141,7 @@ fun LibraryPage(
                     isTabSelected = isHeaderRevealed
                 )
                 LibraryTab.YEARS -> CategoryTabContent(
-                    categories = data.lists.years,
+                    categories = data.libraryLists.years,
                     categoryIcon = Icons.Rounded.CalendarMonth,
                     emptyMessage = stringResource(R.string.empty_years_library),
                     isSortAscending = app.sorting.years.ascending,
@@ -171,7 +171,7 @@ private fun SongsLibraryTab(
     val actions = app.actions
     val sort = app.sorting.songs
     SongsTabContent(
-        songs = data.lists.songs,
+        songs = data.libraryLists.songs,
         playlists = data.playlists,
         allSongsMap = data.songsById,
         currentSongId = currentSong?.id,
@@ -213,7 +213,7 @@ private fun ArtistsLibraryTab(
     val actions = app.actions
     val sort = app.sorting.artists
     ArtistsTabContent(
-        artists = data.lists.artists,
+        artists = data.libraryLists.artists,
         playlists = data.playlists,
         allSongsMap = data.songsById,
         currentSongId = currentSong?.id,
@@ -252,7 +252,7 @@ private fun AlbumsLibraryTab(
     val actions = app.actions
     val sort = app.sorting.albums
     AlbumsTabContent(
-        albums = data.lists.albums,
+        albums = data.libraryLists.albums,
         playlists = data.playlists,
         allSongsMap = data.songsById,
         currentSongId = currentSong?.id,
@@ -295,7 +295,8 @@ private fun FoldersLibraryTab(
     val audioRepository = remember(context) { AudioRepository(context.applicationContext) }
 
     FoldersTabContent(
-        folders = data.lists.folders,
+        folders = data.libraryLists.folders,
+        storageFilter = data.storageFilter,
         currentSongId = currentSong?.id,
         isPlaying = data.isPlaying,
         favoriteSongIds = app.settings.favoriteSongIds,

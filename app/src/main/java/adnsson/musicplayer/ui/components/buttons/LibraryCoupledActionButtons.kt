@@ -54,7 +54,9 @@ fun LibraryCoupledActionButtons(
     primaryEnabled: Boolean = enabled,
     secondaryEnabled: Boolean = enabled,
     primaryOnEnd: Boolean = false,
-    actionDelayMs: Long = PILL_PLAY_SHUFFLE_ANIM_MS
+    actionDelayMs: Long = PILL_PLAY_SHUFFLE_ANIM_MS,
+    iconOnly: Boolean = false,
+    height: Dp = 42.dp
 ) {
     val scope = rememberCoroutineScope()
     val leftInteraction = remember { MutableInteractionSource() }
@@ -181,7 +183,7 @@ fun LibraryCoupledActionButtons(
             tonalElevation = Dimens.Space1,
             modifier = Modifier
                 .graphicsLayer { alpha = if (leftEnabled) 1f else 0.5f }
-                .height(42.dp)
+                .height(height)
                 .clip(leftShape)
                 .clickable(
                     enabled = leftEnabled,
@@ -201,16 +203,18 @@ fun LibraryCoupledActionButtons(
                     tint = leftContentColor,
                     modifier = Modifier.size(Dimens.Space18)
                 )
-                Spacer(modifier = Modifier.width(Dimens.Space6))
-                Text(
-                    text = leftLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = leftContentColor,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (!iconOnly) {
+                    Spacer(modifier = Modifier.width(Dimens.Space6))
+                    Text(
+                        text = leftLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = leftContentColor,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
 
@@ -220,7 +224,7 @@ fun LibraryCoupledActionButtons(
             tonalElevation = Dimens.Space1,
             modifier = Modifier
                 .graphicsLayer { alpha = if (rightEnabled) 1f else 0.5f }
-                .height(42.dp)
+                .height(height)
                 .clip(rightShape)
                 .clickable(
                     enabled = rightEnabled,
@@ -240,16 +244,18 @@ fun LibraryCoupledActionButtons(
                     tint = rightContentColor,
                     modifier = Modifier.size(Dimens.Space18)
                 )
-                Spacer(modifier = Modifier.width(Dimens.Space6))
-                Text(
-                    text = rightLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = rightContentColor,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (!iconOnly) {
+                    Spacer(modifier = Modifier.width(Dimens.Space6))
+                    Text(
+                        text = rightLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = rightContentColor,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

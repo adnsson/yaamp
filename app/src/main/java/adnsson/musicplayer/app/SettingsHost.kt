@@ -1,5 +1,6 @@
 package adnsson.musicplayer.app
 
+import adnsson.musicplayer.ui.components.settings.LibraryScanSettings
 import adnsson.musicplayer.R
 import adnsson.musicplayer.data.backup.BackupRestoreManager
 import adnsson.musicplayer.model.RootTab
@@ -80,6 +81,16 @@ fun AppSettingsScreen(
 
     SettingsScreen(
         initialCategory = initialCategory,
+        libraryContent = {
+            LibraryScanSettings(
+                filter = settings.scanFilter,
+                folders = app.library.scannedFolders,
+                songCount = data.allSongs.size,
+                isScanning = app.isScanning(),
+                onScan = app.scanNow,
+                onFilterChange = { settings.updateScanFilter(it) }
+            )
+        },
         visibleHomeSections = settings.visibleHomeSections,
         onToggleHomeSection = { settings.toggleHomeSection(it) },
         blurEffectsEnabled = settings.blurEffectsEnabled,

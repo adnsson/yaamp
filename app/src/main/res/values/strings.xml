@@ -22,7 +22,6 @@
     <string name="back_desc">Back</string>
     <string name="navigate_up_desc">Up</string>
     <string name="cd_expand">Expand</string>
-    <string name="internal_storage">Internal Storage</string>
 
     <!-- Onboarding -->
     <string name="onboarding_welcome_title">Welcome</string>
@@ -67,6 +66,26 @@
     <string name="updating_library_title">Updating your library…</string>
     <string name="updating_library_subtitle">Scanning audio files on your device</string>
     <string name="updating_library_found_format">Found %1$d tracks so far…</string>
+
+    <string name="scan_now">Scan now</string>
+    <string name="scan_running">Scanning…</string>
+    <string name="scan_exclude_title">Excluded folders</string>
+    <string name="scan_exclude_count">%1$d excluded</string>
+    <string name="scan_duration_title">Minimum duration</string>
+    <string name="scan_duration_desc">Hide tracks shorter than this</string>
+    <string name="scan_duration_off">Off</string>
+    <string name="scan_exclude_remove">Remove from exclusions</string>
+    <string name="scan_exclude_search_hint">Search folders…</string>
+    <string name="scan_exclude_search_close">Close search</string>
+    <string name="scan_exclude_no_match">No matching folder</string>
+
+    <!-- Storage -->
+    <string name="internal_storage">Internal Storage</string>
+    <string name="storage_root">Storage</string>
+    <string name="sd_card_storage">SD Card</string>
+    <string name="usb_storage">USB Storage</string>
+    <string name="storage_filter_title">Storage</string>
+    <string name="storage_filter_all">All storage</string>
 
     <!-- Tabs & Navigation -->
     <string name="tab_home">Home</string>
@@ -380,9 +399,6 @@
     <string name="folder_renamed">Folder renamed to \"%1$s\"</string>
     <string name="folder_rename_no_access">Allow All files access to rename folders</string>
     <string name="folder_rename_failed">Couldn\'t rename the folder</string>
-    <string name="storage_root">Storage</string>
-    <string name="external_storage">External Storage</string>
-    
     <string name="artist_photo_close">Close</string>
     <string name="artist_photo_save">Save photo</string>
     <string name="artist_photo_saved">Photo saved to Pictures/MusicPlayer</string>
@@ -590,6 +606,8 @@
     <string name="settings_category_backup_summary">Choose what to back up, or restore your data</string>
     <string name="settings_category_appearance">Appearance</string>
     <string name="settings_category_appearance_summary">Blur effects, lyric font size, alignment &amp; screen</string>
+    <string name="settings_category_library">Library</string>
+    <string name="settings_category_library_summary">Library tabs, scan and filters</string>
     <string name="settings_category_playback">Playback</string>
     <string name="settings_category_playback_summary">Background playback, USB bit-perfect &amp; equalizer</string>
     <string name="settings_category_gesture">Gesture</string>

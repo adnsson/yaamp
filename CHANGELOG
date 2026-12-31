@@ -1,0 +1,8 @@
+## 1.1.1
+- Added new Settings category: Library
+- Moved Library tabs setting from Appearance to Library category
+- Added option to select excluded folder, filter songs based on duration, Scan now button to force scan in Library category
+- Hold bottom tab to select active library
+- Added filter to show library from Internal storage, SDCARD, USB/OTG 
+- Fix folder search logic in Add Songs To Playlist dialog.
+- UI fix in Folder tabs (Show correct icon for each storage mounted, auto refresh library on storage changes)

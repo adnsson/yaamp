@@ -14,6 +14,8 @@ import adnsson.musicplayer.data.lyrics.LyricLine
 import adnsson.musicplayer.data.lyrics.LyricsLoader
 import adnsson.musicplayer.data.lyrics.LyricsRevision
 import adnsson.musicplayer.data.playlist.M3uPlaylistIo
+import adnsson.musicplayer.data.storage.StorageKind
+import adnsson.musicplayer.data.storage.mountedStorageRoots
 import adnsson.musicplayer.model.Song
 import adnsson.musicplayer.model.albumArtUriFor
 import adnsson.musicplayer.model.hasOwnArtwork
@@ -28,7 +30,6 @@ import android.os.Build
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
-import android.os.storage.StorageManager
 import android.provider.MediaStore
 import android.util.LruCache
 import java.io.File
@@ -86,6 +87,9 @@ class AudioRepository(private val context: Context) {
         val sizeBytes: Long,
         val song: Song
     )
+
+    private val EXTENDED_EXTENSIONS = setOf("dsf", "aiff", "aif", "ape", "wv", "wma")
+    private val COMMON_EXTENSIONS = setOf("mp3", "flac", "wav", "m4a", "aac", "ogg", "oga", "opus", "alac")
 
     fun hasAllFilesAccess(): Boolean {
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
@@ -543,55 +547,23 @@ class AudioRepository(private val context: Context) {
             if (found.isNotEmpty()) onBatch(found)
         }
 
-    private fun resolveStorageRoots(): List<File> {
-        val roots = LinkedHashMap<String, File>()
-
-        @Suppress("DEPRECATION")
-        Environment.getExternalStorageDirectory()?.let { primary ->
-            if (primary.exists() && primary.isDirectory && primary.canRead()) {
-                roots[normalizePathKey(primary.absolutePath)] = primary
-            }
-        }
-
-        // 1. Deteksi SD Card & USB OTG dari StorageManager (Android 11+)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val sm = context.getSystemService(Context.STORAGE_SERVICE) as? StorageManager
-            sm?.storageVolumes?.forEach { volume ->
-                val dir = volume.directory ?: return@forEach
-                if (dir.exists() && dir.isDirectory && dir.canRead()) {
-                    roots.putIfAbsent(normalizePathKey(dir.absolutePath), dir)
-                }
-            }
-        }
-
-        // 2. Fallback dari getExternalFilesDirs
-        context.getExternalFilesDirs(null).forEach { appDir ->
-            val path = appDir?.absolutePath ?: return@forEach
-            val androidIdx = path.indexOf("/Android/")
-            if (androidIdx > 0) {
-                val volRoot = File(path.substring(0, androidIdx))
-                if (volRoot.exists() && volRoot.isDirectory && volRoot.canRead()) {
-                    roots.putIfAbsent(normalizePathKey(volRoot.absolutePath), volRoot)
-                }
-            }
-        }
-
-        return roots.values.toList()
-    }
-
     private fun scanStorageForExtendedAudio(
         targetList: MutableList<Song>,
         seenPaths: MutableSet<String>,
         existingCache: Map<String, CachedExtendedSong>,
         updatedCache: MutableMap<String, CachedExtendedSong>
     ) {
-        @Suppress("DEPRECATION")
-        val primaryKey = normalizePathKey(Environment.getExternalStorageDirectory().absolutePath)
         val foundFiles = ArrayList<File>(64)
-
-        for (root in resolveStorageRoots()) {
-            val isRemovableVolume = normalizePathKey(root.absolutePath) != primaryKey
-            collectExtendedAudioFiles(root, foundFiles, includeAllAudioFormats = isRemovableVolume)
+        for (root in mountedStorageRoots(context)) {
+            val dir = File(root.path)
+            if (!dir.canRead()) continue
+            // USB sering tidak diindeks MediaStore, jadi semua format audio dipindai langsung.
+            val extensions = if (root.kind == StorageKind.INTERNAL) {
+                EXTENDED_EXTENSIONS
+            } else {
+                EXTENDED_EXTENSIONS + COMMON_EXTENSIONS
+            }
+            collectExtendedAudioFiles(dir, extensions, foundFiles)
         }
 
         for (file in foundFiles) {
@@ -628,15 +600,7 @@ class AudioRepository(private val context: Context) {
         }
     }
 
-    private fun collectExtendedAudioFiles(
-        rootDir: File,
-        outFiles: MutableList<File>,
-        includeAllAudioFormats: Boolean = false
-    ) {
-        val extendedExts = setOf("dsf", "aiff", "aif", "ape", "wv", "wma")
-        val standardExts = setOf("mp3", "flac", "opus", "m4a", "aac", "ogg", "wav", "alac")
-        val supportedExts = if (includeAllAudioFormats) extendedExts + standardExts else extendedExts
-
+    private fun collectExtendedAudioFiles(rootDir: File, supportedExts: Set<String>, outFiles: MutableList<File>) {
         val skippedTopFolders = setOf(
             "Android", "DCIM", "Pictures", "Movies", "Alarms",
             "Notifications", "Ringtones", "Subtitles", "MIUI", "System Volume Information"

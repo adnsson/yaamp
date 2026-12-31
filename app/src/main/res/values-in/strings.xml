@@ -20,7 +20,6 @@
     <string name="back_desc">Kembali</string>
     <string name="navigate_up_desc">Naik</string>
     <string name="cd_expand">Bentangkan</string>
-    <string name="internal_storage">Penyimpanan Internal</string>
 
     <!-- Onboarding -->
     <string name="onboarding_welcome_title">Selamat datang</string>
@@ -65,6 +64,26 @@
     <string name="updating_library_title">Memperbarui pustaka…</string>
     <string name="updating_library_subtitle">Memindai file audio di perangkat Anda</string>
     <string name="updating_library_found_format">Ditemukan %1$d lagu sejauh ini…</string>
+
+    <string name="scan_now">Pindai sekarang</string>
+    <string name="scan_running">Memindai…</string>
+    <string name="scan_exclude_title">Kecualikan folder</string>
+    <string name="scan_exclude_count">%1$d dikecualikan</string>
+    <string name="scan_duration_title">Durasi minimum</string>
+    <string name="scan_duration_desc">Sembunyikan lagu yang lebih pendek</string>
+    <string name="scan_duration_off">Mati</string>
+    <string name="scan_exclude_remove">Hapus dari pengecualian</string>
+    <string name="scan_exclude_search_hint">Cari folder…</string>
+    <string name="scan_exclude_search_close">Tutup pencarian</string>
+    <string name="scan_exclude_no_match">Folder tidak ditemukan</string>
+
+    <!-- Storage -->
+    <string name="internal_storage">Penyimpanan Internal</string>
+    <string name="storage_root">Penyimpanan</string>
+    <string name="sd_card_storage">Kartu SD</string>
+    <string name="usb_storage">Penyimpanan USB</string>
+    <string name="storage_filter_title">Penyimpanan</string>
+    <string name="storage_filter_all">Semua penyimpanan</string>
 
     <!-- Tabs & Navigation -->
     <string name="tab_home">Beranda</string>
@@ -374,9 +393,6 @@
     <string name="folder_renamed">Folder diganti nama menjadi \"%1$s\"</string>
     <string name="folder_rename_no_access">Izinkan akses Semua file untuk mengganti nama folder</string>
     <string name="folder_rename_failed">Tidak dapat mengganti nama folder</string>
-    <string name="storage_root">Penyimpanan</string>
-    <string name="external_storage">Penyimpanan Eksternal</string>
-
     <string name="artist_photo_close">Tutup</string>
     <string name="artist_photo_save">Simpan foto</string>
     <string name="artist_photo_saved">Foto disimpan ke Pictures/MusicPlayer</string>
@@ -584,6 +600,8 @@
     <string name="settings_category_backup_summary">Pilih data yang dicadangkan atau pulihkan data Anda</string>
     <string name="settings_category_appearance">Tampilan</string>
     <string name="settings_category_appearance_summary">Efek blur, ukuran font lirik, perataan &amp; layar</string>
+    <string name="settings_category_library">Pustaka</string>
+    <string name="settings_category_library_summary">Tab pustaka, pemindaian, dan filter</string>
     <string name="settings_category_playback">Pemutaran</string>
     <string name="settings_category_playback_summary">Pemutaran latar belakang, USB bit-perfect &amp; equalizer</string>
     <string name="settings_category_gesture">Gestur</string>

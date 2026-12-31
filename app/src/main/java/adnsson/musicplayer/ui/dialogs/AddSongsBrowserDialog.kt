@@ -1,5 +1,8 @@
 package adnsson.musicplayer.ui.dialogs
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import adnsson.musicplayer.R
 import adnsson.musicplayer.data.audio.startsWith
 import adnsson.musicplayer.model.Song
@@ -174,6 +177,11 @@ fun AddSongsBrowserDialog(
     var openedGroupKey by remember { mutableStateOf<String?>(null) }
     var currentFolderPath by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
+    var searchOpen by remember { mutableStateOf(false) }
+    val closeSearch = {
+        searchOpen = false
+        query = ""
+    }
     val selectedIds = remember { mutableStateListOf<Long>() }
 
     val ctx = LocalContext.current
@@ -207,10 +215,18 @@ fun AddSongsBrowserDialog(
         }.sortedWith { a, b -> NaturalTitleComparator.compare(a.title, b.title) }
     }
 
-    val allLeafFolderGroups = remember(sortedAllSongs, songDirMap) {
-        sortedAllSongs.groupBy { song ->
-            songDirMap[song.id] ?: FALLBACK_FOLDER_PATH
-        }.map { (path, songs) ->
+    // Semua folder berisi lagu (termasuk induknya, tanpa root penyimpanan) untuk pencarian.
+    val allFolderGroups = remember(sortedAllSongs, songDirMap) {
+        val byFolder = HashMap<String, MutableList<Song>>()
+        sortedAllSongs.forEach { song ->
+            var path = songDirMap[song.id] ?: FALLBACK_FOLDER_PATH
+            val root = extractStorageRoot(path)
+            while (path.length > root.length) {
+                byFolder.getOrPut(path) { mutableListOf() }.add(song)
+                path = path.substringBeforeLast('/')
+            }
+        }
+        byFolder.map { (path, songs) ->
             val folderName = File(path).name.ifBlank { path }
             SongBrowserGroup(
                 key = path,
@@ -218,9 +234,9 @@ fun AddSongsBrowserDialog(
                 subtitle = ctx.getString(R.string.songs_path_format, songs.size, path),
                 coverUri = songs.firstOrNull()?.albumArtUri,
                 songs = songs,
-                searchText = normalizeForSearch("$folderName $path")
+                searchText = normalizeForSearch(folderName)
             )
-        }.sortedWith { a, b -> NaturalTitleComparator.compare(a.title, b.title) }
+        }.sortedBy { it.title.lowercase() }
     }
 
     val songsUnderCurrentFolder = remember(currentFolderPath, sortedAllSongs, songDirMap) {
@@ -424,7 +440,8 @@ fun AddSongsBrowserDialog(
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false)
     ) {
         BackHandler {
-            if (!navigateUp()) closeThen(onDismiss)
+            if (searchOpen) closeSearch()
+            else if (!navigateUp()) closeThen(onDismiss)
         }
         Column(
             modifier = Modifier
@@ -510,10 +527,7 @@ fun AddSongsBrowserDialog(
                 ) {
                     if (!showSelectAllButton) return@remember emptyList()
                     val pool = if (isInsideFolder) {
-                        if (queryTokens.isEmpty()) songsUnderCurrentFolder
-                        else songsUnderCurrentFolder.filter {
-                            matchesQuery(songSearchIndex[it.id].orEmpty(), queryTokens)
-                        }
+                        if (queryTokens.isEmpty()) songsUnderCurrentFolder else emptyList()
                     } else {
                         displayedSongs
                     }
@@ -531,7 +545,17 @@ fun AddSongsBrowserDialog(
                 val primaryTint = MaterialTheme.colorScheme.primary
                 val secondaryTint = MaterialTheme.colorScheme.onSurfaceVariant
 
+                val searchLabel = stringResource(R.string.search_hint)
+
                 val pillActions = buildList {
+                    add(
+                        PillIconAction(
+                            icon = if (searchOpen) Icons.Rounded.SearchOff else Icons.Rounded.Search,
+                            contentDescription = searchLabel,
+                            tint = if (searchOpen) primaryTint else secondaryTint,
+                            onClick = { if (searchOpen) closeSearch() else searchOpen = true }
+                        )
+                    )
                     if (selectableSongs.isNotEmpty() && !allSelectedInView) {
                         add(
                             PillIconAction(
@@ -561,7 +585,7 @@ fun AddSongsBrowserDialog(
                 }
 
                 AnimatedVisibility(
-                    visible = showSelectAllButton && pillActions.isNotEmpty(),
+                    visible = pillActions.isNotEmpty(),
                     enter = fadeIn(tween(150)) + expandHorizontally(expandFrom = Alignment.End),
                     exit = fadeOut(tween(100)) + shrinkHorizontally(shrinkTowards = Alignment.End)
                 ) {
@@ -577,37 +601,50 @@ fun AddSongsBrowserDialog(
 
             Spacer(modifier = Modifier.height(Dimens.Space10))
 
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = { Text(stringResource(R.string.search_hint)) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Rounded.Search,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                },
-                trailingIcon = {
-                    if (query.isNotEmpty()) {
-                        IconButton(onClick = { query = "" }) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = stringResource(R.string.clear_queue)
+            AnimatedVisibility(visible = searchOpen) {
+                val focus = remember { FocusRequester() }
+                LaunchedEffect(Unit) { focus.requestFocus() }
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = {
+                        Text(
+                            stringResource(
+                                if (selectedCategory == AddSongBrowseCategory.FOLDER) R.string.scan_exclude_search_hint
+                                else R.string.search_hint
                             )
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = stringResource(R.string.clear_queue)
+                                )
+                            }
                         }
-                    }
-                },
-                singleLine = true,
-                shape = CircleShape,
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    unfocusedBorderColor = Color.Transparent,
-                    focusedBorderColor = MaterialTheme.colorScheme.primary
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
+                    },
+                    singleLine = true,
+                    shape = CircleShape,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        unfocusedBorderColor = Color.Transparent,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary
+                    ),
+                    modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(focus)
+                )
+            }
 
             val chipShape = RoundedCornerShape(Dimens.Space12)
             val categories = listOf(
@@ -738,20 +775,20 @@ fun AddSongsBrowserDialog(
                 val stateInsideFolder = state.category == AddSongBrowseCategory.FOLDER && stateFolderPath != null
 
                 // Resolve content before entering LazyListScope: remember() requires a composable context.
-                val foldersToShow = if (state.category == AddSongBrowseCategory.FOLDER) {
+                val folderTerm = if (state.category == AddSongBrowseCategory.FOLDER) query.trim() else ""
+                val foldersToShow = if (folderTerm.isNotEmpty()) {
+                    remember(allFolderGroups, folderTerm) {
+                        allFolderGroups.filter { it.title.contains(folderTerm, ignoreCase = true) }
+                    }
+                } else if (state.category == AddSongBrowseCategory.FOLDER) {
                     if (stateFolderPath == null) {
-                        if (queryTokens.isEmpty()) rootFolderGroups
-                        else allLeafFolderGroups.filter { matchesQuery(it.searchText, queryTokens) }
+                        rootFolderGroups
                     } else {
                         val folderSongs = remember(stateFolderPath, sortedAllSongs, songDirMap) {
                             songsUnderFolder(stateFolderPath, sortedAllSongs, songDirMap)
                         }
-                        val subfolders = remember(stateFolderPath, folderSongs, songDirMap, ctx) {
+                        remember(stateFolderPath, folderSongs, songDirMap, ctx) {
                             buildSubfolders(stateFolderPath, folderSongs, songDirMap, ctx)
-                        }
-                        remember(subfolders, queryTokens) {
-                            if (queryTokens.isEmpty()) subfolders
-                            else subfolders.filter { matchesQuery(it.searchText, queryTokens) }
                         }
                     }
                 } else emptyList()
@@ -763,10 +800,8 @@ fun AddSongsBrowserDialog(
                         }
                     }
                 } else emptyList()
-                val folderSongsToShow = remember(directSongs, queryTokens, songSearchIndex) {
-                    if (queryTokens.isEmpty()) directSongs
-                    else directSongs.filter { matchesQuery(songSearchIndex[it.id].orEmpty(), queryTokens) }
-                }
+                // Saat mencari folder, hanya hasil folder yang ditampilkan.
+                val folderSongsToShow = if (folderTerm.isEmpty()) directSongs else emptyList()
 
                 val stateGroups = if (
                     state.category != AddSongBrowseCategory.FOLDER &&
@@ -794,6 +829,16 @@ fun AddSongsBrowserDialog(
                 ) {
                     if (state.category == AddSongBrowseCategory.FOLDER) {
                         val total = foldersToShow.size + if (stateInsideFolder) folderSongsToShow.size else 0
+                        if (folderTerm.isNotEmpty() && foldersToShow.isEmpty()) {
+                            item {
+                                Text(
+                                    stringResource(R.string.scan_exclude_no_match),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth().padding(Dimens.Space20)
+                                )
+                            }
+                        }
                         itemsIndexed(foldersToShow, key = { _, it -> "folder_${it.key}" }) { index, group ->
                             FolderOrGroupRow(
                                 position = rowPosition(index, total),
@@ -804,7 +849,7 @@ fun AddSongsBrowserDialog(
                                 selectedIds = selectedIds,
                                 onOpen = {
                                     currentFolderPath = group.key
-                                    query = ""
+                                    closeSearch()
                                 }
                             )
                         }

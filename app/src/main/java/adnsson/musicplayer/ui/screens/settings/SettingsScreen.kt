@@ -1,5 +1,6 @@
 package adnsson.musicplayer.ui.screens.settings
 
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.AnimatedVisibility
@@ -110,7 +111,8 @@ fun SettingsScreen(
     backupRestoreStatus: String? = null,
     onExportBackup: (Uri, Set<BackupCategory>) -> Unit = { _, _ -> },
     onRestoreBackup: (Uri) -> Unit = {},
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    libraryContent: @Composable () -> Unit = {}
 ) {
     val scrollState = rememberScrollState()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
@@ -119,11 +121,12 @@ fun SettingsScreen(
 
     var appearanceExpanded by remember {
         mutableStateOf(
-            initialCategory == SettingsCategory.LYRICS || initialCategory == SettingsCategory.LIBRARY_TABS
+            initialCategory == SettingsCategory.LYRICS
         )
     }
     var playbackExpanded by remember { mutableStateOf(false) }
     var gestureExpanded by remember { mutableStateOf(false) }
+    var libraryExpanded by remember { mutableStateOf(initialCategory == SettingsCategory.LIBRARY_TABS) }
     var storageExpanded by remember { mutableStateOf(false) }
     var backupRestoreExpanded by remember { mutableStateOf(false) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
@@ -139,8 +142,11 @@ fun SettingsScreen(
 
     LaunchedEffect(initialCategory) {
         when (initialCategory) {
-            SettingsCategory.APPEARANCE, SettingsCategory.LYRICS, SettingsCategory.LIBRARY_TABS -> {
+            SettingsCategory.APPEARANCE, SettingsCategory.LYRICS -> {
                 appearanceExpanded = true
+            }
+            SettingsCategory.LIBRARY_TABS -> {
+                libraryExpanded = true
             }
             SettingsCategory.PLAYBACK, SettingsCategory.EQUALIZER -> {
                 playbackExpanded = true
@@ -228,18 +234,6 @@ fun SettingsScreen(
                     onCheckedChange = onToggleCoverArtTheme,
                     position = GroupPosition.MIDDLE
                 )
-
-                Spacer(modifier = Modifier.height(Dimens.Space2))
-
-                SettingsSpotlight(
-                    active = spotlight == SettingsCategory.LIBRARY_TABS,
-                    scrollState = scrollState,
-                    viewportTopPx = { viewportTopPx },
-                    collapseTopBar = collapseTopBar,
-                    onDone = { spotlight = null }
-                ) {
-                    LibraryTabsChipCard(hiddenLibraryTabs, onUpdateHiddenLibraryTabs)
-                }
 
                 Spacer(modifier = Modifier.height(Dimens.Space2))
 
@@ -449,6 +443,29 @@ fun SettingsScreen(
                     onSelectValue = onToggleNowPlayingCoverSwipeTrack,
                     position = GroupPosition.MIDDLE
                 )
+            }
+
+            CollapsibleCategoryCard(
+                title = stringResource(R.string.settings_category_library),
+                summary = stringResource(R.string.settings_category_library_summary),
+                icon = Icons.Rounded.LibraryMusic,
+                position = GroupPosition.MIDDLE,
+                expanded = libraryExpanded,
+                onToggleExpand = { libraryExpanded = !libraryExpanded }
+            ) {
+                SettingsSpotlight(
+                    active = spotlight == SettingsCategory.LIBRARY_TABS,
+                    scrollState = scrollState,
+                    viewportTopPx = { viewportTopPx },
+                    collapseTopBar = collapseTopBar,
+                    onDone = { spotlight = null }
+                ) {
+                    LibraryTabsChipCard(hiddenLibraryTabs, onUpdateHiddenLibraryTabs)
+                }
+
+                Spacer(modifier = Modifier.height(Dimens.Space2))
+
+                libraryContent()
             }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

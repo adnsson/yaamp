@@ -1,5 +1,7 @@
 package adnsson.musicplayer.state
 
+import adnsson.musicplayer.data.storage.StorageKind
+import adnsson.musicplayer.model.ScanFilter
 import adnsson.musicplayer.model.LibraryTab
 import adnsson.musicplayer.R
 import adnsson.musicplayer.data.prefs.PrefKeys
@@ -41,6 +43,33 @@ class AppSettings(private val context: Context, val prefs: SharedPreferences, de
         private set
     var sleepFinishLastSong by mutableStateOf(prefs.getBoolean(SLEEP_FINISH_LAST_SONG_KEY, false))
         private set
+
+    var scanFilter by mutableStateOf(
+        ScanFilter(
+            excludedFolders = prefs.getStringSet("scan_excluded_folders", null)?.toSet().orEmpty(),
+            minDurationSec = prefs.getInt("scan_min_duration_sec", 0)
+        )
+    )
+        private set
+
+    fun updateScanFilter(filter: ScanFilter) {
+        scanFilter = filter
+        prefs.edit()
+            .putStringSet("scan_excluded_folders", filter.excludedFolders)
+            .putInt("scan_min_duration_sec", filter.minDurationSec)
+            .apply()
+    }
+
+    /** Penyimpanan yang ditampilkan di Library; null berarti semua. */
+    var libraryStorage by mutableStateOf(
+        StorageKind.entries.find { it.name == prefs.getString("library_storage", null) }
+    )
+        private set
+
+    fun updateLibraryStorage(kind: StorageKind?) {
+        libraryStorage = kind
+        prefs.edit().putString("library_storage", kind?.name).apply()
+    }
 
     var hiddenLibraryTabs: Set<LibraryTab> by mutableStateOf(
         parseLibraryTabs(prefs.getString(PrefKeys.HIDDEN_LIBRARY_TABS, "GENRES,YEARS"))

@@ -1,6 +1,10 @@
 package adnsson.musicplayer.ui.components.library
 
 import adnsson.musicplayer.R
+import adnsson.musicplayer.data.storage.StorageKind
+import androidx.compose.material.icons.rounded.SdCard
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Usb
 import adnsson.musicplayer.model.FolderGroup
 import adnsson.musicplayer.model.FolderSortOption
 import adnsson.musicplayer.model.Song
@@ -122,6 +126,7 @@ internal fun DirectoryExplorerList(
             val shape = groupCardShape(pos)
             val isSelected = selectedFolderPaths.contains(folder.path)
             val isLeafFolder = folder.path in directoryContent.leafFolderPaths
+            val storageKind = directoryContent.storageKinds[folder.path]
 
             Surface(
                 shape = shape,
@@ -151,10 +156,10 @@ internal fun DirectoryExplorerList(
                                 onNavigateToPath(folder.path)
                             }
                         },
-                        onLongClick = {
+                        onLongClick = if (storageKind != null) null else ({
                             if (!isSelectionMode) onFolderOptions(folder)
                             else if (!isSelected) onToggleFolderSelection(folder.path)
-                        }
+                        })
                     )
             ) {
                 Row(
@@ -172,7 +177,12 @@ internal fun DirectoryExplorerList(
                             )
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Folder,
+                            imageVector = when (storageKind) {
+                                StorageKind.INTERNAL -> Icons.Rounded.Storage
+                                StorageKind.SD_CARD -> Icons.Rounded.SdCard
+                                StorageKind.USB -> Icons.Rounded.Usb
+                                null -> Icons.Rounded.Folder
+                            },
                             contentDescription = null,
                             tint = if (isSelected) MaterialTheme.colorScheme.onPrimary
                             else MaterialTheme.colorScheme.onSecondaryContainer,
