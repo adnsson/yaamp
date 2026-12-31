@@ -154,7 +154,7 @@ jobs:
           APP_VERSION_NAME: ${{ steps.version.outputs.version_name }}
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleRelease --build-cache --no-daemon --stacktrace
+          ./gradlew :app:assembleRelease --build-cache --no-daemon --stacktrace
 
       - name: Copy and rename APK
         run: |
