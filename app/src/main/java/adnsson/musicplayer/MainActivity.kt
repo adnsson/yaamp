@@ -1,5 +1,7 @@
 package adnsson.musicplayer
 
+import adnsson.musicplayer.ui.components.player.LocalSeekPlayer
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.saveable.rememberSaveable
 import adnsson.musicplayer.app.MusicPlayerRoot
 import adnsson.musicplayer.data.playlist.AppDatabase
@@ -94,55 +96,57 @@ class MainActivity : ComponentActivity() {
                 fallback = systemColorScheme
             )
 
-            MaterialTheme(colorScheme = colorScheme) {
-                var showSplash by remember { mutableStateOf(true) }
-                var showOnboarding by remember {
-                    mutableStateOf(!prefs.getBoolean(KEY_ONBOARDING_DONE, false))
-                }
-                var showPostOnboardingLibraryUpdate by remember { mutableStateOf(false) }
-                var pendingRestoreUri by rememberSaveable { mutableStateOf<Uri?>(null) }
-
-                Box(modifier = Modifier.fillMaxSize()) {
-                    if (!showOnboarding) {
-                        MusicPlayerRoot(
-                            repository = repository,
-                            playlistDao = playlistDao,
-                            playerController = playerController,
-                            showInitialLibraryUpdatingOverlay = showPostOnboardingLibraryUpdate,
-                            onDismissInitialLibraryUpdatingOverlay = {
-                                showPostOnboardingLibraryUpdate = false
-                            },
-                            openNowPlayingTrigger = openNowPlayingFromNotification,
-                            onConsumedOpenNowPlayingTrigger = { openNowPlayingFromNotification = false },
-                            externalAudioUri = externalAudioUri,
-                            onConsumedExternalAudioUri = { externalAudioUri = null },
-                            pendingRestoreUri = pendingRestoreUri,
-                            onConsumedPendingRestore = { pendingRestoreUri = null }
-                        )
+            CompositionLocalProvider(LocalSeekPlayer provides playerController) {
+                MaterialTheme(colorScheme = colorScheme) {
+                    var showSplash by remember { mutableStateOf(true) }
+                    var showOnboarding by remember {
+                        mutableStateOf(!prefs.getBoolean(KEY_ONBOARDING_DONE, false))
                     }
+                    var showPostOnboardingLibraryUpdate by remember { mutableStateOf(false) }
+                    var pendingRestoreUri by rememberSaveable { mutableStateOf<Uri?>(null) }
 
-                    AnimatedVisibility(
-                        visible = !showSplash && showOnboarding,
-                        enter = fadeIn(),
-                        exit = fadeOut()
-                    ) {
-                        OnboardingSetupScreen(
-                            onComplete = {
-                                prefs.edit().putBoolean(KEY_ONBOARDING_DONE, true).apply()
-                                showOnboarding = false
-                                showPostOnboardingLibraryUpdate = true
-                            },
-                            onRestoreBackup = { uri ->
-                                pendingRestoreUri = uri
-                            }
-                        )
-                    }
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        if (!showOnboarding) {
+                            MusicPlayerRoot(
+                                repository = repository,
+                                playlistDao = playlistDao,
+                                playerController = playerController,
+                                showInitialLibraryUpdatingOverlay = showPostOnboardingLibraryUpdate,
+                                onDismissInitialLibraryUpdatingOverlay = {
+                                    showPostOnboardingLibraryUpdate = false
+                                },
+                                openNowPlayingTrigger = openNowPlayingFromNotification,
+                                onConsumedOpenNowPlayingTrigger = { openNowPlayingFromNotification = false },
+                                externalAudioUri = externalAudioUri,
+                                onConsumedExternalAudioUri = { externalAudioUri = null },
+                                pendingRestoreUri = pendingRestoreUri,
+                                onConsumedPendingRestore = { pendingRestoreUri = null }
+                            )
+                        }
 
-                    AnimatedVisibility(
-                        visible = showSplash,
-                        exit = fadeOut()
-                    ) {
-                        ExpressiveSplashOverlay(onFinished = { showSplash = false })
+                        AnimatedVisibility(
+                            visible = !showSplash && showOnboarding,
+                            enter = fadeIn(),
+                            exit = fadeOut()
+                        ) {
+                            OnboardingSetupScreen(
+                                onComplete = {
+                                    prefs.edit().putBoolean(KEY_ONBOARDING_DONE, true).apply()
+                                    showOnboarding = false
+                                    showPostOnboardingLibraryUpdate = true
+                                },
+                                onRestoreBackup = { uri ->
+                                    pendingRestoreUri = uri
+                                }
+                            )
+                        }
+
+                        AnimatedVisibility(
+                            visible = showSplash,
+                            exit = fadeOut()
+                        ) {
+                            ExpressiveSplashOverlay(onFinished = { showSplash = false })
+                        }
                     }
                 }
             }

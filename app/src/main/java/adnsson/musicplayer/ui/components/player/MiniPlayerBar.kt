@@ -365,6 +365,9 @@ internal fun CoupledMiniTransportControls(
         label = "mini_play_corner"
     )
 
+    val holdPrev = rememberHoldToSeek(prevInteraction, -1) { onPrev() }
+    val holdNext = rememberHoldToSeek(nextInteraction, 1) { onNext() }
+
     Surface(
         shape = CircleShape,
         color = containerColor
@@ -376,26 +379,24 @@ internal fun CoupledMiniTransportControls(
                 .width(MINI_TRANSPORT_WIDTH)
                 .padding(horizontal = Dimens.Space6, vertical = Dimens.Space4)
         ) {
-            IconTooltipWrapper(tooltipText = stringResource(R.string.prev_desc)) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .width(prevWidth)
-                        .height(36.dp)
-                        .clip(CircleShape)
-                        .clickable(
-                            interactionSource = prevInteraction,
-                            indication = ripple(),
-                            onClick = onPrev
-                        )
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.SkipPrevious,
-                        contentDescription = stringResource(R.string.prev_desc),
-                        tint = iconTint,
-                        modifier = Modifier.size(21.dp)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .width(prevWidth)
+                    .height(36.dp)
+                    .clip(CircleShape)
+                    .clickable(
+                        interactionSource = prevInteraction,
+                        indication = ripple(),
+                        onClick = holdPrev
                     )
-                }
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.SkipPrevious,
+                    contentDescription = stringResource(R.string.prev_desc),
+                    tint = iconTint,
+                    modifier = Modifier.size(21.dp)
+                )
             }
             VerticalDivider(
                 modifier = Modifier
@@ -436,26 +437,24 @@ internal fun CoupledMiniTransportControls(
                     .padding(horizontal = 3.dp),
                 color = dividerColor
             )
-            IconTooltipWrapper(tooltipText = stringResource(R.string.next_desc)) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .width(nextWidth)
-                        .height(36.dp)
-                        .clip(CircleShape)
-                        .clickable(
-                            interactionSource = nextInteraction,
-                            indication = ripple(),
-                            onClick = onNext
-                        )
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.SkipNext,
-                        contentDescription = stringResource(R.string.next_desc),
-                        tint = iconTint,
-                        modifier = Modifier.size(21.dp)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .width(nextWidth)
+                    .height(36.dp)
+                    .clip(CircleShape)
+                    .clickable(
+                        interactionSource = nextInteraction,
+                        indication = ripple(),
+                        onClick = holdNext
                     )
-                }
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.SkipNext,
+                    contentDescription = stringResource(R.string.next_desc),
+                    tint = iconTint,
+                    modifier = Modifier.size(21.dp)
+                )
             }
         }
     }

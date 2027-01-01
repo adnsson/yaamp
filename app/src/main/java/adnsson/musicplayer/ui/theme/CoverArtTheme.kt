@@ -92,8 +92,10 @@ fun rememberCoverArtColorScheme(
 internal object CoverSeed {
     /** Benih netral untuk sampul hitam putih. */
     private const val GRAY_SEED = 0xFF808080.toInt()
-    private const val MIN_COLOR_CHROMA = 10.0
-    private const val MIN_COLOR_SHARE = 0.01
+    private const val VIVID_CHROMA = 35.0
+    private const val VIVID_MIN_SHARE = 0.002   // 0.2% (cukup buat 1 garis aksen kuat)
+    private const val NORMAL_CHROMA = 12.0
+    private const val NORMAL_MIN_SHARE = 0.04   // 4% (biar kulit/artefak tidak menang)
     private val RETRY_DELAYS_MS = longArrayOf(500L, 1500L, 3000L, 6000L)
     private val cache = LruCache<String, Int>(96)
 
@@ -122,13 +124,28 @@ internal object CoverSeed {
             runCatching {
                 val bitmap = ArtworkResolver.loadBitmap(context, uri, 128) ?: return@runCatching null
                 // Filter bawaan Palette membuang cokelat, jingga, dan warna kulit.
-                val palette = Palette.from(bitmap).clearFilters().maximumColorCount(64).generate()
+                val palette = Palette.from(bitmap).clearFilters().maximumColorCount(128).generate()
                 val colors = palette.swatches.map { it.rgb or (0xFF shl 24) to it.population }
-                val colorful = colors.filter { McuHct.fromArgb(it.first).second >= MIN_COLOR_CHROMA }
-                if (colorful.sumOf { it.second } < colors.sumOf { it.second } * MIN_COLOR_SHARE) {
+                val totalPop = colors.sumOf { it.second }.toDouble()
+                if (totalPop <= 0.0) return@runCatching GRAY_SEED
+
+                val hctList = colors.map { (argb, pop) -> Triple(argb, McuHct.fromArgb(argb).second, pop) }
+                val vividPop = hctList.filter { it.second >= VIVID_CHROMA }.sumOf { it.third }
+                val normalPop = hctList.filter { it.second >= NORMAL_CHROMA }.sumOf { it.third }
+
+                val hasVividAccent = vividPop >= totalPop * VIVID_MIN_SHARE
+                val hasEnoughColor = normalPop >= totalPop * NORMAL_MIN_SHARE
+
+                if (!hasVividAccent && !hasEnoughColor) {
                     GRAY_SEED
                 } else {
-                    McuScore.pickSeed(colors) ?: GRAY_SEED
+                    // Jika ada aksen kuat di sampul yang dominan netral, fokus pilih dari warna vivid
+                    val candidates = if (hasVividAccent && !hasEnoughColor) {
+                        hctList.filter { it.second >= VIVID_CHROMA }.map { it.first to it.third }
+                    } else {
+                        colors
+                    }
+                    McuScore.pickSeed(candidates) ?: GRAY_SEED
                 }
             }.getOrNull()
         }

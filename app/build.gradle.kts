@@ -63,7 +63,7 @@ android {
         versionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = System.getenv("APP_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.0"
 
-        resValue("string", "github_repo", System.getenv("GITHUB_REPOSITORY") ?: "")
+        resValue("string", "github_repo", System.getenv("GITHUB_REPOSITORY") ?: "adnsson/yaamp")
 
         vectorDrawables {
             useSupportLibrary = true

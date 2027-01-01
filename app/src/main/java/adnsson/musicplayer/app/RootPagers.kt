@@ -32,6 +32,9 @@ class RootPagers(
     val root: PagerState,
     val library: PagerState
 ) {
+    /** Jumlah folder yang sedang tampil di tab Folders (mengikuti posisi path); null sebelum tab dibuka. */
+    var shownFolderCount by mutableStateOf<Int?>(null)
+
     val activeRootTab: RootTab
         get() = rootTabs[root.currentPage.coerceIn(0, rootTabs.lastIndex)]
 

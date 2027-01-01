@@ -1,5 +1,7 @@
 package adnsson.musicplayer.ui.screens.settings
 
+import adnsson.musicplayer.ui.components.settings.ArcTopAppBar
+import adnsson.musicplayer.ui.components.settings.ReplayGainSettings
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animate
@@ -23,7 +25,6 @@ import adnsson.musicplayer.model.LyricAlignment
 import adnsson.musicplayer.model.LyricSettings
 import adnsson.musicplayer.player.audio.BitPerfectStatus
 import adnsson.musicplayer.player.audio.EqualizerUiState
-import adnsson.musicplayer.ui.components.buttons.TopBarActionButton
 import adnsson.musicplayer.ui.components.settings.BackupRestoreCard
 import adnsson.musicplayer.ui.components.settings.CollapsibleCategoryCard
 import adnsson.musicplayer.ui.components.settings.LauncherIconCard
@@ -39,7 +40,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.FormatAlignLeft
 import androidx.compose.material.icons.automirrored.rounded.FormatAlignRight
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -168,30 +168,9 @@ fun SettingsScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.settings_title),
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                navigationIcon = {
-                    Box(modifier = Modifier.padding(start = Dimens.Space12, end = Dimens.Space8)) {
-                        TopBarActionButton(
-                            icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.back_desc),
-                            onClick = onBack,
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
-                ),
+            ArcTopAppBar(
+                title = stringResource(R.string.settings_title),
+                onBack = onBack,
                 scrollBehavior = scrollBehavior
             )
         }
@@ -361,6 +340,10 @@ fun SettingsScreen(
 
                     DacVolumeCard(onChangeDacVolume)
                 }
+
+                Spacer(modifier = Modifier.height(Dimens.Space2))
+
+                ReplayGainSettings(bitPerfectActive = bitPerfectStatus.isBitPerfectActive)
 
                 Spacer(modifier = Modifier.height(Dimens.Space2))
 

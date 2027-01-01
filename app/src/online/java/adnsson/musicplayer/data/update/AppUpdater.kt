@@ -15,7 +15,7 @@ import org.json.JSONObject
 
 /** Update dari GitHub Releases. Repo diisi otomatis saat build di GitHub Actions. */
 internal object AppUpdater {
-    data class Update(val version: String, val url: String)
+    data class Update(val version: String, val url: String, val changelog: String)
 
     private fun open(url: String) = (URL(url).openConnection() as HttpURLConnection).apply {
         connectTimeout = 15_000
@@ -40,8 +40,19 @@ internal object AppUpdater {
         val url = (0 until assets.length()).map { assets.getJSONObject(it) }
             .first { it.getString("name").endsWith(suffix) }
             .getString("browser_download_url")
-        Update(latest, url)
+        val changelog = if (json.isNull("body")) "" else json.getString("body")
+        Update(latest, url, cleanMarkdown(changelog))
     }
+
+    private fun cleanMarkdown(text: String) = text
+        .replace("\r", "")
+        .replace(Regex("(?s)<!--.*?-->"), "")
+        .replace(Regex("(?m)^#{1,6}\\s*"), "")
+        .replace(Regex("(?m)^(\\s*)[-*+]\\s+"), "$1• ")
+        .replace(Regex("\\[([^\\]]+)]\\([^)]+\\)"), "$1")
+        .replace("**", "")
+        .replace("`", "")
+        .trim()
 
     private fun isNewer(a: String, b: String): Boolean {
         val x = a.split('.').map { it.toIntOrNull() ?: 0 }

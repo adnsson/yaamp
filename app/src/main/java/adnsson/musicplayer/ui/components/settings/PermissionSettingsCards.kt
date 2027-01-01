@@ -36,6 +36,9 @@ private fun hasAudioPermission(context: Context): Boolean {
     return ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 }
 
+private fun canInstallPackages(context: Context): Boolean =
+    hasOnlineServices && context.packageManager.canRequestPackageInstalls()
+
 /** Daftar izin aplikasi beserta statusnya; status dibaca ulang saat kembali dari pengaturan sistem. */
 @Composable
 internal fun PermissionSettingsCards(
@@ -49,10 +52,14 @@ internal fun PermissionSettingsCards(
         mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled())
     }
 
+    // Hanya versi online yang meminta izin ini; versi offline tidak mendeklarasikannya.
+    var installGranted by remember { mutableStateOf(canInstallPackages(context)) }
+
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 audioGranted = hasAudioPermission(context)
+                installGranted = canInstallPackages(context)
                 notificationGranted = NotificationManagerCompat.from(context).areNotificationsEnabled()
             }
         }
@@ -103,4 +110,22 @@ internal fun PermissionSettingsCards(
         onClick = onOpenStorageAccess,
         position = GroupPosition.MIDDLE
     )
+    if (hasOnlineServices) {
+        Spacer(modifier = Modifier.height(Dimens.Space2))
+        SettingsStatusActionCard(
+            title = stringResource(R.string.setting_permission_install_title),
+            subtitle = stringResource(R.string.setting_permission_install_desc),
+            statusText = status(installGranted),
+            statusGranted = installGranted,
+            onClick = {
+                context.startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.fromParts("package", context.packageName, null)
+                    )
+                )
+            },
+            position = GroupPosition.MIDDLE
+        )
+    }
 }

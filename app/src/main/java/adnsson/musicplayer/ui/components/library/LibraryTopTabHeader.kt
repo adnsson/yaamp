@@ -1,5 +1,9 @@
 package adnsson.musicplayer.ui.components.library
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import adnsson.musicplayer.data.storage.StorageKind
 import adnsson.musicplayer.ui.components.buttons.LibraryCoupledActionButtons
 import androidx.compose.material.icons.rounded.AllInclusive
@@ -72,6 +76,13 @@ fun LibraryTopTabHeader(
     modifier: Modifier = Modifier
 ) {
     val activeTitle = stringResource(selectedTab.labelRes())
+    val hasShownTab = remember { booleanArrayOf(false) }
+    val entrance = remember(selectedTab) {
+        Animatable(if (hasShownTab[0]) 0f else 1f).also { hasShownTab[0] = true }
+    }
+    LaunchedEffect(entrance) {
+        entrance.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = 380f))
+    }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -83,16 +94,23 @@ fun LibraryTopTabHeader(
         Column(
             modifier = Modifier.weight(1f)
         ) {
-            LibraryTabTitleMenu(
-                title = activeTitle,
-                selectedTab = selectedTab,
-                tabs = tabs,
-                onSelectTab = onSelectTab,
-                onOpenTabSettings = onOpenTabSettings,
-                storageKinds = storageKinds,
-                storageFilter = storageFilter,
-                onSelectStorage = onSelectStorage
-            )
+            Box(
+                modifier = Modifier.graphicsLayer {
+                    translationX = -(1f - entrance.value) * 56.dp.toPx()
+                    alpha = entrance.value.coerceIn(0f, 1f)
+                }
+            ) {
+                LibraryTabTitleMenu(
+                    title = activeTitle,
+                    selectedTab = selectedTab,
+                    tabs = tabs,
+                    onSelectTab = onSelectTab,
+                    onOpenTabSettings = onOpenTabSettings,
+                    storageKinds = storageKinds,
+                    storageFilter = storageFilter,
+                    onSelectStorage = onSelectStorage
+                )
+            }
 
             Spacer(modifier = Modifier.height(Dimens.Space8))
 
@@ -109,7 +127,7 @@ fun LibraryTopTabHeader(
                     )
                     val dotColor by animateColorAsState(
                         targetValue = if (isSelected) {
-                            MaterialTheme.colorScheme.onSurface
+                            MaterialTheme.colorScheme.primary
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
                         },
@@ -133,7 +151,12 @@ fun LibraryTopTabHeader(
         Row(
             horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.offset(y = -(Dimens.Space8 + Dimens.Space6) / 2),
+            modifier = Modifier
+                .offset(y = -(Dimens.Space8 + Dimens.Space6) / 2)
+                .graphicsLayer {
+                    translationX = (1f - entrance.value) * 56.dp.toPx()
+                    alpha = entrance.value.coerceIn(0f, 1f)
+                },
             content = trailingActions
         )
     }

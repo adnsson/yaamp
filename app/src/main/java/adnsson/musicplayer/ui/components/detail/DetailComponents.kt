@@ -9,6 +9,9 @@ import adnsson.musicplayer.ui.components.artwork.appBlur
 import adnsson.musicplayer.ui.dialogs.AddToPlaylistDialog
 import adnsson.musicplayer.ui.dialogs.DeleteSongsDialog
 import adnsson.musicplayer.ui.theme.Dimens
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -29,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -162,6 +166,11 @@ fun BoxScope.DetailTopBar(
     actions: @Composable () -> Unit = {}
 ) {
     val barAlpha = alpha
+    val titleProgress by animateFloatAsState(
+        targetValue = if (showTitle && barAlpha > 0.5f) 1f else 0f,
+        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+        label = "detailTitle"
+    )
     Surface(
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f * barAlpha),
         modifier = Modifier
@@ -183,8 +192,8 @@ fun BoxScope.DetailTopBar(
                     .weight(1f)
                     .padding(horizontal = Dimens.Space12)
                     .graphicsLayer {
-                        this.alpha = if (showTitle) barAlpha else 0f
-                        translationY = (1f - barAlpha) * 14f
+                        this.alpha = titleProgress
+                        translationY = (1f - titleProgress) * 14.dp.toPx()
                     }
             ) {
                 Text(

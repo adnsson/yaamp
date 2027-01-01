@@ -6,3 +6,13 @@
 - Added filter to show library from Internal storage, SDCARD, USB/OTG 
 - Fix folder search logic in Add Songs To Playlist dialog.
 - UI fix in Folder tabs (Show correct icon for each storage mounted, auto refresh library on storage changes)
+
+## 1.2.x
+- Added replay gain option
+- Redesign updater card
+- Added install unknown app to permissions category
+- Changed folder counts logic
+- Changed home, library, setting, about app bar animation
+- Redesign seekbar in now playing
+- Added hold to seek in prev/next button
+- Fix? color extraction in black/white/grey dominant cover art

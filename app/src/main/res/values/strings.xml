@@ -617,6 +617,13 @@
     <string name="settings_category_about">About</string>
     <string name="settings_category_about_summary">App info, updates, credits and licenses</string>
 
+    <string name="setting_replay_gain_title">ReplayGain</string>
+    <string name="setting_replay_gain_desc">Even out loudness using the gain tags in your files</string>
+    <string name="setting_replay_gain_bit_perfect">Not applied while bit-perfect is active</string>
+    <string name="setting_replay_gain_mode_title">Gain source</string>
+    <string name="setting_replay_gain_mode_desc">Song suits shuffle, Album keeps the dynamics within an album</string>
+    <string name="setting_replay_gain_song">Song</string>
+    <string name="setting_replay_gain_album">Album</string>
     <string name="setting_usb_title">USB Bit-Perfect Output</string>
     <string name="usb_bp_active_format">Active on %1$s (%2$s kHz) • Native USB driver</string>
     <string name="usb_bp_waiting">Waiting for a USB DAC • using the default audio path</string>
@@ -647,6 +654,8 @@
     <string name="setting_permission_audio_desc">Needed to read the songs on this device.</string>
     <string name="setting_permission_notification_title">Notifications</string>
     <string name="setting_permission_notification_desc">Shows playback controls in the notification.</string>
+    <string name="setting_permission_install_title">Install unknown apps</string>
+    <string name="setting_permission_install_desc">Needed to install app updates</string>
 
     <string name="settings_section_lyrics">Lyrics Screen</string>
     <string name="setting_lyric_size_title">Lyric Text Size</string>
@@ -729,13 +738,16 @@
     <string name="about_desc_mornye">Detail screen, animation and components inspiration</string>
     <string name="about_desc_pixelplayer">Library page, button and components inspiration</string>
 
+    <string name="update_changelog">What\'s new</string>
     <string name="update_check">Check for updates</string>
     <string name="update_desc">Downloads releases from GitHub</string>
-    <string name="update_install_format">Install version %1$s</string>
     <string name="update_checking">Checking…</string>
     <string name="update_downloading">Downloading…</string>
     <string name="update_latest">You are on the latest version</string>
-    <string name="update_found">Update available, tap to install</string>
     <string name="update_confirm">Confirm in the system dialog</string>
+    <string name="update_available_format">Version %1$s is available</string>
+    <string name="update_download_install">Download and install</string>
+    <string name="update_retry">Try again</string>
+    <string name="update_allow_install">Allow installing from this app, then tap the button again</string>
     <string name="update_failed">Failed. Check your connection and try again</string>
 </resources>

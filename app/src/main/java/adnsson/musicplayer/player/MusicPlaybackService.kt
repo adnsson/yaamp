@@ -1,5 +1,7 @@
 package adnsson.musicplayer.player
 
+import adnsson.musicplayer.player.audio.ReplayGain
+import android.content.SharedPreferences
 import adnsson.musicplayer.MainActivity
 import adnsson.musicplayer.data.artwork.ArtworkBitmapLoader
 import adnsson.musicplayer.player.audio.AudioEqualizerManager
@@ -106,6 +108,22 @@ class MusicPlaybackService : MediaSessionService() {
 
     /** Status float output pada sink player yang sedang dipakai. */
     private var floatOutputActive = false
+
+    // Disimpan sebagai field: SharedPreferences hanya memegang listener secara lemah.
+    private val replayGainListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        currentExoPlayer?.let(::applyReplayGain)
+    }
+
+    /** Jalur USB selalu volume penuh agar tetap bit-perfect. */
+    private fun applyReplayGain(player: ExoPlayer) {
+        val prefs = ReplayGain.prefs(this)
+        player.volume = when {
+            usbPathActive || !prefs.getBoolean(ReplayGain.KEY_ENABLED, false) -> 1f
+            // Track belum terbaca: biarkan volume sebelumnya agar tidak melonjak.
+            player.currentTracks.isEmpty -> return
+            else -> ReplayGain.volumeFor(player.currentTracks, prefs.getBoolean(ReplayGain.KEY_ALBUM_MODE, false))
+        }
+    }
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private lateinit var usbManager: UsbManager
@@ -325,6 +343,7 @@ class MusicPlaybackService : MediaSessionService() {
 
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         bitPerfectRequested = prefs.getBoolean(KEY_BIT_PERFECT, true)
+        ReplayGain.prefs(this).registerOnSharedPreferenceChangeListener(replayGainListener)
 
         val filter = IntentFilter().apply {
             addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED)
@@ -619,6 +638,9 @@ class MusicPlaybackService : MediaSessionService() {
         })
         exoPlayer.addListener(object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {
+                if (events.containsAny(Player.EVENT_TRACKS_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) {
+                    applyReplayGain(exoPlayer)
+                }
                 if (events.containsAny(
                         Player.EVENT_TIMELINE_CHANGED,
                         Player.EVENT_MEDIA_ITEM_TRANSITION,
@@ -735,6 +757,7 @@ class MusicPlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         serviceScope.cancel()
+        ReplayGain.prefs(this).unregisterOnSharedPreferenceChangeListener(replayGainListener)
         mainHandler.removeCallbacksAndMessages(null)
         try {
             unregisterReceiver(usbReceiver)

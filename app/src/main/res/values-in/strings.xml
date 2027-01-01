@@ -611,6 +611,13 @@
     <string name="settings_category_about">Tentang</string>
     <string name="settings_category_about_summary">Info aplikasi, pembaruan, kredit, dan lisensi</string>
 
+    <string name="setting_replay_gain_title">ReplayGain</string>
+    <string name="setting_replay_gain_desc">Samakan kenyaringan memakai tag gain di file lagu</string>
+    <string name="setting_replay_gain_bit_perfect">Tidak berlaku saat bit-perfect aktif</string>
+    <string name="setting_replay_gain_mode_title">Sumber gain</string>
+    <string name="setting_replay_gain_mode_desc">Lagu cocok untuk acak, Album menjaga dinamika dalam satu album</string>
+    <string name="setting_replay_gain_song">Lagu</string>
+    <string name="setting_replay_gain_album">Album</string>
     <string name="setting_usb_title">Output USB Bit-Perfect</string>
     <string name="usb_bp_active_format">Aktif di %1$s (%2$s kHz) • Driver USB native</string>
     <string name="usb_bp_waiting">Menunggu USB DAC • menggunakan jalur audio bawaan</string>
@@ -641,6 +648,8 @@
     <string name="setting_permission_audio_desc">Diperlukan untuk membaca lagu di perangkat ini.</string>
     <string name="setting_permission_notification_title">Notifikasi</string>
     <string name="setting_permission_notification_desc">Menampilkan kontrol pemutaran di notifikasi.</string>
+    <string name="setting_permission_install_title">Instal aplikasi tidak dikenal</string>
+    <string name="setting_permission_install_desc">Diperlukan untuk memasang pembaruan aplikasi</string>
 
     <string name="settings_section_lyrics">Layar Lirik</string>
     <string name="setting_lyric_size_title">Ukuran Teks Lirik</string>
@@ -723,13 +732,16 @@
     <string name="about_desc_mornye">Inspirasi halaman detail, animasi, dan komponen</string>
     <string name="about_desc_pixelplayer">Inspirasi halaman pustaka, tombol, dan komponen</string>
 
+    <string name="update_changelog">Yang baru</string>
     <string name="update_check">Periksa pembaruan</string>
     <string name="update_desc">Mengunduh rilis dari GitHub</string>
-    <string name="update_install_format">Pasang versi %1$s</string>
     <string name="update_checking">Memeriksa…</string>
     <string name="update_downloading">Mengunduh…</string>
     <string name="update_latest">Anda sudah menggunakan versi terbaru</string>
-    <string name="update_found">Pembaruan tersedia, ketuk untuk memasang</string>
     <string name="update_confirm">Konfirmasi di dialog sistem</string>
+    <string name="update_available_format">Versi %1$s tersedia</string>
+    <string name="update_download_install">Unduh dan pasang</string>
+    <string name="update_retry">Coba lagi</string>
+    <string name="update_allow_install">Izinkan instal dari aplikasi ini, lalu ketuk tombolnya lagi</string>
     <string name="update_failed">Gagal. Periksa koneksi Anda dan coba lagi</string>
 </resources>

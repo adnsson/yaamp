@@ -52,7 +52,7 @@ internal fun NowPlayingProgressSection(
         label = "audio_spec_pill_content"
     )
     Column(modifier = Modifier.fillMaxWidth()) {
-        WavyProgressBar(
+        BeatWaveLineSeekBar(
             progress = progress,
             isPlaying = isPlaying,
             onSeek = onSeek

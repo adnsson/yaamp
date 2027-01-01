@@ -246,7 +246,7 @@ private fun RootTopBar(
                             LibraryTab.SONGS -> filteredSongCount
                             LibraryTab.ARTISTS -> data.libraryLists.artists.size
                             LibraryTab.ALBUMS -> data.libraryLists.albums.size
-                            LibraryTab.FOLDERS -> data.libraryLists.folders.size
+                            LibraryTab.FOLDERS -> pagers.shownFolderCount
                             LibraryTab.PLAYLISTS -> data.playlists.size
                             LibraryTab.GENRES -> data.libraryLists.genres.size
                             LibraryTab.YEARS -> data.libraryLists.years.size

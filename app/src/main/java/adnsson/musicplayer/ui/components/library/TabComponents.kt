@@ -1,5 +1,6 @@
 package adnsson.musicplayer.ui.components.library
 
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.foundation.layout.Box
 import adnsson.musicplayer.ui.components.feedback.lockTouches
 import androidx.compose.animation.AnimatedVisibility
@@ -31,6 +32,8 @@ class HeaderEntrance(
     val alpha: Animatable<Float, *>
 )
 
+val LocalHeaderEntersFromTop = compositionLocalOf<() -> Boolean> { { true } }
+
 @Composable
 fun rememberHeaderEntrance(isTabSelected: Boolean): HeaderEntrance {
     val header = remember {
@@ -39,8 +42,9 @@ fun rememberHeaderEntrance(isTabSelected: Boolean): HeaderEntrance {
             Animatable(if (isTabSelected) 1f else 0f)
         )
     }
+    val entersFromTop = LocalHeaderEntersFromTop.current
     LaunchedEffect(isTabSelected) {
-        header.offsetDp.snapTo(-28f)
+        header.offsetDp.snapTo(if (entersFromTop()) -28f else 28f)
         header.alpha.snapTo(0f)
         if (isTabSelected) {
             launch {

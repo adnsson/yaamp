@@ -1,5 +1,7 @@
 package adnsson.musicplayer.ui.screens.settings
 
+import adnsson.musicplayer.ui.components.settings.ArcTopAppBar
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import adnsson.musicplayer.R
 import adnsson.musicplayer.ui.components.buttons.TopBarActionButton
 import adnsson.musicplayer.ui.components.settings.AboutRow
@@ -233,24 +235,15 @@ fun AboutScreen(onBack: () -> Unit) {
     fun link(url: String?): (() -> Unit)? =
         url?.let { { runCatching { uriHandler.openUri(it) }; Unit } }
 
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+
     Scaffold(
-        modifier = screenBack,
+        modifier = screenBack.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(stringResource(R.string.settings_category_about), fontWeight = FontWeight.SemiBold)
-                },
-                navigationIcon = {
-                    Box(Modifier.padding(start = Dimens.Space12, end = Dimens.Space8)) {
-                        TopBarActionButton(
-                            icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.back_desc),
-                            onClick = onBack,
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
+            ArcTopAppBar(
+                title = stringResource(R.string.settings_category_about),
+                onBack = onBack,
+                scrollBehavior = scrollBehavior
             )
         }
     ) { padding ->

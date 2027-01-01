@@ -333,8 +333,8 @@ internal class McuTonalSpotPalettes(seedArgb: Int) {
 }
 
 internal object McuScore {
-    private const val CUTOFF_CHROMA = 5.0
-    private const val CUTOFF_EXCITED_PROPORTION = 0.01
+    private const val CUTOFF_CHROMA = 12.0
+    private const val CUTOFF_EXCITED_PROPORTION = 0.002 // 0.2% cukup untuk aksen tipis
     private const val WEIGHT_PROPORTION = 0.7
     private const val WEIGHT_CHROMA_ABOVE = 0.3
     private const val WEIGHT_CHROMA_BELOW = 0.1
@@ -353,9 +353,10 @@ internal object McuScore {
         val huePopulation = IntArray(360)
         var populationSum = 0.0
         for ((_, hct, population) in hctColors) {
+            populationSum += population
+            if (hct.second < CUTOFF_CHROMA) continue // Abu-abu tidak ikut voting hue
             val hue = floor(hct.first).toInt().mod(360)
             huePopulation[hue] += population
-            populationSum += population
         }
         if (populationSum <= 0.0) return null
 

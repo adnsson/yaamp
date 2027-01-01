@@ -1,5 +1,10 @@
 package adnsson.musicplayer.ui.screens.home
 
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.unit.Dp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import adnsson.musicplayer.util.LauncherIcon
 import adnsson.musicplayer.ui.components.buttons.LibraryCoupledActionButtons
 import adnsson.musicplayer.R
@@ -48,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -59,6 +65,24 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 
 private val HEADER_TITLE_LIFT = 7.dp
+
+private val MORPH_ARC_X = 24.dp
+private val MORPH_ARC_Y = 22.dp
+
+private const val MORPH_OUT_END = 0.9f
+private const val MORPH_IN_START = 0.2f
+private const val MORPH_SPAN = 1.0f
+
+
+private const val TEXT_MORPH_DELAY = 0.35f
+private const val TEXT_MORPH_OUT_END = 0.55f
+private const val TEXT_MORPH_IN_START = 0.5f
+
+private fun GraphicsLayerScope.arcOffset(phase: Float, dx: Dp, dy: Dp) {
+    val angle = phase * (PI / 2).toFloat()
+    translationX = dx.toPx() * sin(angle)
+    translationY = dy.toPx() * (1f - cos(angle))
+}
 
 @Composable
 fun HomeMorphingTopBar(
@@ -83,12 +107,24 @@ fun HomeMorphingTopBar(
 
     val smoothProgress by animateFloatAsState(
         targetValue = collapseProgress.coerceIn(0f, 1f),
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+        animationSpec = spring(
+            dampingRatio = 0.9f,
+            stiffness = 120f
+        ),
         label = "home_topbar_morph"
     )
+
     val hasAvatar = userAvatarUri != null
-    val appIconAlpha = if (hasAvatar) (1f - smoothProgress * 1.45f).coerceIn(0f, 1f) else 1f
-    val avatarAlpha = if (hasAvatar) ((smoothProgress - 0.35f) / 0.65f).coerceIn(0f, 1f) else 0f
+    fun outPhase(p: Float) = (p / MORPH_OUT_END).coerceIn(0f, 1f)
+    fun inPhase(p: Float) = 1f - ((p - MORPH_IN_START) / (1f - MORPH_IN_START)).coerceIn(0f, 1f)
+
+    fun textOutPhase(p: Float) = (p / TEXT_MORPH_OUT_END).coerceIn(0f, 1f)
+    fun textInPhase(p: Float) = 1f - ((p - TEXT_MORPH_IN_START) / (1f - TEXT_MORPH_IN_START)).coerceIn(0f, 1f)
+
+    val photoProgress = (smoothProgress / MORPH_SPAN).coerceIn(0f, 1f)
+    val textProgress = ((smoothProgress - TEXT_MORPH_DELAY) / (1f - TEXT_MORPH_DELAY)).coerceIn(0f, 1f)
+    val appIconAlpha = if (hasAvatar) 1f - outPhase(photoProgress) else 1f
+    val avatarAlpha = if (hasAvatar) 1f - inPhase(photoProgress) else 0f
 
     val avatarSpinAnim = remember { Animatable(0f) }
     LaunchedEffect(isPlaying, userAvatarUri, avatarAlpha) {
@@ -124,7 +160,6 @@ fun HomeMorphingTopBar(
             .padding(
                 start = Dimens.Space20,
                 end = Dimens.Space16,
-                // Titik tengah baris disamakan dengan judul tab Library.
                 top = Dimens.Space12 - HEADER_TITLE_LIFT,
                 bottom = Dimens.Space16 + HEADER_TITLE_LIFT
             )
@@ -134,13 +169,18 @@ fun HomeMorphingTopBar(
             leadingIcon()
         } else {
             Box(contentAlignment = Alignment.Center) {
+                val iconOutPhase = if (hasAvatar) outPhase(photoProgress) else 0f
+                val avatarInPhase = inPhase(photoProgress)
+
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .defaultMinSize(minWidth = 42.dp, minHeight = 42.dp)
                         .graphicsLayer {
                             alpha = appIconAlpha
-                            translationY = -14.dp.toPx() * (if (hasAvatar) smoothProgress else 0f)
+                            transformOrigin = TransformOrigin(0f, 1f)
+                            arcOffset(iconOutPhase, -MORPH_ARC_X, MORPH_ARC_Y)
+                            rotationZ = -90f * iconOutPhase
                         }
                         .clip(CircleShape)
                         .clickable(enabled = !isEditMode, onClick = onAvatarClick)
@@ -155,8 +195,8 @@ fun HomeMorphingTopBar(
                             .size(42.dp)
                             .graphicsLayer {
                                 alpha = avatarAlpha
-                                translationY = (1f - avatarAlpha) * 16.dp.toPx()
-                                rotationZ = avatarSpinAnim.value
+                                arcOffset(avatarInPhase, MORPH_ARC_X, MORPH_ARC_Y)
+                                rotationZ = avatarSpinAnim.value + (90f * avatarInPhase)
                             }
                             .border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape)
                             .clip(CircleShape)
@@ -194,11 +234,11 @@ fun HomeMorphingTopBar(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.graphicsLayer {
                     if (hasCustomUserName) {
-                        alpha = (1f - smoothProgress * 1.45f).coerceIn(0f, 1f)
-                        translationY = -14.dp.toPx() * smoothProgress
+                        alpha = 1f - textOutPhase(textProgress)
+                        arcOffset(textOutPhase(textProgress), MORPH_ARC_X, -MORPH_ARC_Y)
                     } else {
                         alpha = 1f
-                        translationY = 0f
+                        arcOffset(0f, dx = 0.dp, dy = 0.dp)
                     }
                 }
             )
@@ -211,9 +251,8 @@ fun HomeMorphingTopBar(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.graphicsLayer {
-                        val t = ((smoothProgress - 0.35f) / 0.65f).coerceIn(0f, 1f)
-                        alpha = t
-                        translationY = (1f - t) * 16.dp.toPx()
+                        alpha = 1f - textInPhase(textProgress)
+                        arcOffset(textInPhase(textProgress), MORPH_ARC_X, MORPH_ARC_Y)
                     }
                 )
             }

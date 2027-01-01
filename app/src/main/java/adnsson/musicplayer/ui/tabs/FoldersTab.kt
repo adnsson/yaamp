@@ -126,7 +126,8 @@ fun FoldersTabContent(
     onToggleFavoriteSong: ((Song) -> Unit)? = null,
     onTogglePlayPause: (() -> Unit)? = null,
     onRenameFolder: ((FolderGroup, String) -> Unit)? = null,
-    storageFilter: StorageKind? = null
+    storageFilter: StorageKind? = null,
+    onShownFolderCountChange: (Int) -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val header = rememberHeaderEntrance(isTabSelected)
@@ -278,6 +279,9 @@ fun FoldersTabContent(
         contentFor(currentPath)
             .filterByKeyword(localFilterQuery)
     }
+
+    val shownFolderCount = directoryContent.subFolders.size
+    LaunchedEffect(shownFolderCount) { onShownFolderCountChange(shownFolderCount) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {

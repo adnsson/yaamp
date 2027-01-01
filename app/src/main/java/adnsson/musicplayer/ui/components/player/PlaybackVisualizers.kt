@@ -235,7 +235,8 @@ fun WavyProgressBar(
     progress: Float,
     isPlaying: Boolean,
     onSeek: (Float) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    seekable: Boolean = true
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "wave_phase")
     val phase by infiniteTransition.animateFloat(
@@ -251,10 +252,7 @@ fun WavyProgressBar(
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
     val amplitudeFactor by animateFloatAsState(if (isPlaying) 1f else 0f, label = "wave_amp")
 
-    // pointerInput(Unit) tidak restart saat onSeek berubah; tanpa ini lambda pertama
-    // (dengan durasi lagu lama) terus dipakai untuk semua lagu berikutnya.
     val currentOnSeek by rememberUpdatedState(onSeek)
-    // Selama drag, tampilkan posisi jari; seek sebenarnya hanya dikirim saat jari diangkat.
     var dragProgress by remember { mutableStateOf<Float?>(null) }
     val shownProgress = dragProgress ?: progress
 
@@ -262,27 +260,30 @@ fun WavyProgressBar(
         modifier = modifier
             .fillMaxWidth()
             .height(Dimens.Space32)
-            .pointerInput(Unit) {
-                detectTapGestures { offset ->
-                    currentOnSeek((offset.x / size.width).coerceIn(0f, 1f))
-                }
-            }
-            .pointerInput(Unit) {
-                detectDragGestures(
-                    onDragStart = { offset ->
-                        dragProgress = (offset.x / size.width).coerceIn(0f, 1f)
-                    },
-                    onDragEnd = {
-                        dragProgress?.let { currentOnSeek(it) }
-                        dragProgress = null
-                    },
-                    onDragCancel = { dragProgress = null },
-                    onDrag = { change, _ ->
-                        change.consume()
-                        dragProgress = (change.position.x / size.width).coerceIn(0f, 1f)
+            .then(
+                if (!seekable) Modifier else Modifier
+                .pointerInput(Unit) {
+                    detectTapGestures { offset ->
+                        currentOnSeek((offset.x / size.width).coerceIn(0f, 1f))
                     }
-                )
-            }
+                }
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDragStart = { offset ->
+                            dragProgress = (offset.x / size.width).coerceIn(0f, 1f)
+                        },
+                        onDragEnd = {
+                            dragProgress?.let { currentOnSeek(it) }
+                            dragProgress = null
+                        },
+                        onDragCancel = { dragProgress = null },
+                        onDrag = { change, _ ->
+                            change.consume()
+                            dragProgress = (change.position.x / size.width).coerceIn(0f, 1f)
+                        }
+                    )
+                }
+            )
     ) {
         val centerY = size.height / 2f
         val activeX = size.width * shownProgress.coerceIn(0f, 1f)
@@ -298,7 +299,7 @@ fun WavyProgressBar(
         if (activeX > 0f) {
             val path = Path()
             val amplitude = 2.6.dp.toPx() * amplitudeFactor
-            val frequency = 0.042f
+            val frequency = (2 * Math.PI / 20.dp.toPx()).toFloat()
             path.moveTo(0f, centerY)
             var x = 0f
             while (x <= activeX) {

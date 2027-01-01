@@ -120,6 +120,9 @@ internal fun CoupledTransportControls(
         label = "transport_play_corner"
     )
 
+    val holdPrev = rememberHoldToSeek(prevInteraction, -1) { triggerPulse(1, onPrev) }
+    val holdNext = rememberHoldToSeek(nextInteraction, 1) { triggerPulse(3, onNext) }
+
     Surface(
         shape = CircleShape,
         color = containerColor,
@@ -129,26 +132,24 @@ internal fun CoupledTransportControls(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = Dimens.Space12, vertical = Dimens.Space8)
         ) {
-            IconTooltipWrapper(tooltipText = stringResource(R.string.prev_desc)) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .width(prevWidth)
-                        .height(56.dp)
-                        .clip(CircleShape)
-                        .clickable(
-                            interactionSource = prevInteraction,
-                            indication = ripple(),
-                            onClick = { triggerPulse(1, onPrev) }
-                        )
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.SkipPrevious,
-                        contentDescription = stringResource(R.string.prev_desc),
-                        tint = iconTint,
-                        modifier = Modifier.size(Dimens.Space32)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .width(prevWidth)
+                    .height(56.dp)
+                    .clip(CircleShape)
+                    .clickable(
+                        interactionSource = prevInteraction,
+                        indication = ripple(),
+                        onClick = holdPrev
                     )
-                }
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.SkipPrevious,
+                    contentDescription = stringResource(R.string.prev_desc),
+                    tint = iconTint,
+                    modifier = Modifier.size(Dimens.Space32)
+                )
             }
             VerticalDivider(
                 modifier = Modifier
@@ -178,26 +179,24 @@ internal fun CoupledTransportControls(
                     .padding(horizontal = Dimens.Space8),
                 color = dividerColor
             )
-            IconTooltipWrapper(tooltipText = stringResource(R.string.next_desc)) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .width(nextWidth)
-                        .height(56.dp)
-                        .clip(CircleShape)
-                        .clickable(
-                            interactionSource = nextInteraction,
-                            indication = ripple(),
-                            onClick = { triggerPulse(3, onNext) }
-                        )
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.SkipNext,
-                        contentDescription = stringResource(R.string.next_desc),
-                        tint = iconTint,
-                        modifier = Modifier.size(Dimens.Space32)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .width(nextWidth)
+                    .height(56.dp)
+                    .clip(CircleShape)
+                    .clickable(
+                        interactionSource = nextInteraction,
+                        indication = ripple(),
+                        onClick = holdNext
                     )
-                }
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.SkipNext,
+                    contentDescription = stringResource(R.string.next_desc),
+                    tint = iconTint,
+                    modifier = Modifier.size(Dimens.Space32)
+                )
             }
         }
     }

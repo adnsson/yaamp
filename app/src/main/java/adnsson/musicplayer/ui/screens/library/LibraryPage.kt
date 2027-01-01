@@ -1,5 +1,7 @@
 package adnsson.musicplayer.ui.screens.library
 
+import adnsson.musicplayer.ui.components.library.LocalHeaderEntersFromTop
+import androidx.compose.runtime.CompositionLocalProvider
 import adnsson.musicplayer.model.CategorySortOption
 import adnsson.musicplayer.ui.tabs.CategoryTabContent
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -121,39 +123,47 @@ fun LibraryPage(
                 tabFilterOpenMap[currentTab] = false
             }
 
-            when (currentTab) {
-                LibraryTab.SONGS -> SongsLibraryTab(app, data, currentSong, isFilterOpen, onCloseFilter, isHeaderRevealed)
-                LibraryTab.ARTISTS -> ArtistsLibraryTab(app, data, currentSong, isFilterOpen, onCloseFilter, isHeaderRevealed)
-                LibraryTab.ALBUMS -> AlbumsLibraryTab(app, data, currentSong, isFilterOpen, onCloseFilter, isHeaderRevealed)
-                LibraryTab.FOLDERS -> FoldersLibraryTab(app, data, currentSong, isFilterOpen, onCloseFilter, isHeaderRevealed)
-                LibraryTab.PLAYLISTS -> PlaylistsLibraryTab(app, data, isFilterOpen, onCloseFilter, isHeaderRevealed)
-                LibraryTab.GENRES -> CategoryTabContent(
-                    categories = data.libraryLists.genres,
-                    categoryIcon = Icons.Rounded.Category,
-                    emptyMessage = stringResource(R.string.empty_genres_library),
-                    isSortAscending = app.sorting.genres.ascending,
-                    onToggleSort = { app.sorting.genres.select(CategorySortOption.NAME) },
-                    onSelectCategory = { app.nav.selectedCategory = it },
-                    listState = genreListState,
-                    isFilterOpen = isFilterOpen,
-                    onCloseFilter = onCloseFilter,
-                    hasMiniPlayer = data.hasMiniPlayer,
-                    isTabSelected = isHeaderRevealed
-                )
-                LibraryTab.YEARS -> CategoryTabContent(
-                    categories = data.libraryLists.years,
-                    categoryIcon = Icons.Rounded.CalendarMonth,
-                    emptyMessage = stringResource(R.string.empty_years_library),
-                    isSortAscending = app.sorting.years.ascending,
-                    onToggleSort = { app.sorting.years.select(CategorySortOption.NAME) },
-                    onSelectCategory = { app.nav.selectedCategory = it },
-                    listState = yearListState,
-                    isFilterOpen = isFilterOpen,
-                    onCloseFilter = onCloseFilter,
-                    hasMiniPlayer = data.hasMiniPlayer,
-                    isTabSelected = isHeaderRevealed
-                )
-                LibraryTab.SEARCH -> SearchPage(app, data)
+            val entersFromTop = remember(pagers.library, page) {
+                {
+                    (pagers.library.currentPage - page) + pagers.library.currentPageOffsetFraction <= 0f
+                }
+            }
+
+            CompositionLocalProvider(LocalHeaderEntersFromTop provides entersFromTop) {
+                when (currentTab) {
+                    LibraryTab.SONGS -> SongsLibraryTab(app, data, currentSong, isFilterOpen, onCloseFilter, isHeaderRevealed)
+                    LibraryTab.ARTISTS -> ArtistsLibraryTab(app, data, currentSong, isFilterOpen, onCloseFilter, isHeaderRevealed)
+                    LibraryTab.ALBUMS -> AlbumsLibraryTab(app, data, currentSong, isFilterOpen, onCloseFilter, isHeaderRevealed)
+                    LibraryTab.FOLDERS -> FoldersLibraryTab(app, data, currentSong, isFilterOpen, onCloseFilter, isHeaderRevealed)
+                    LibraryTab.PLAYLISTS -> PlaylistsLibraryTab(app, data, isFilterOpen, onCloseFilter, isHeaderRevealed)
+                    LibraryTab.GENRES -> CategoryTabContent(
+                        categories = data.libraryLists.genres,
+                        categoryIcon = Icons.Rounded.Category,
+                        emptyMessage = stringResource(R.string.empty_genres_library),
+                        isSortAscending = app.sorting.genres.ascending,
+                        onToggleSort = { app.sorting.genres.select(CategorySortOption.NAME) },
+                        onSelectCategory = { app.nav.selectedCategory = it },
+                        listState = genreListState,
+                        isFilterOpen = isFilterOpen,
+                        onCloseFilter = onCloseFilter,
+                        hasMiniPlayer = data.hasMiniPlayer,
+                        isTabSelected = isHeaderRevealed
+                    )
+                    LibraryTab.YEARS -> CategoryTabContent(
+                        categories = data.libraryLists.years,
+                        categoryIcon = Icons.Rounded.CalendarMonth,
+                        emptyMessage = stringResource(R.string.empty_years_library),
+                        isSortAscending = app.sorting.years.ascending,
+                        onToggleSort = { app.sorting.years.select(CategorySortOption.NAME) },
+                        onSelectCategory = { app.nav.selectedCategory = it },
+                        listState = yearListState,
+                        isFilterOpen = isFilterOpen,
+                        onCloseFilter = onCloseFilter,
+                        hasMiniPlayer = data.hasMiniPlayer,
+                        isTabSelected = isHeaderRevealed
+                    )
+                    LibraryTab.SEARCH -> SearchPage(app, data)
+                }
             }
         }
     }
@@ -297,6 +307,7 @@ private fun FoldersLibraryTab(
     FoldersTabContent(
         folders = data.libraryLists.folders,
         storageFilter = data.storageFilter,
+        onShownFolderCountChange = { app.pagers.shownFolderCount = it },
         currentSongId = currentSong?.id,
         isPlaying = data.isPlaying,
         favoriteSongIds = app.settings.favoriteSongIds,
