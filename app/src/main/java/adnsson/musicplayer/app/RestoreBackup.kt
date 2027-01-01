@@ -31,7 +31,8 @@ internal suspend fun restoreBackupAndRestart(
         appSettings = settings,
         playlistDao = playlistDao,
         allSongs = songs,
-        songsById = songs.associateBy { it.id }
+        songsById = songs.associateBy { it.id },
+        stopPlayback = player::clearQueue
     )
     result.fold(
         onSuccess = {

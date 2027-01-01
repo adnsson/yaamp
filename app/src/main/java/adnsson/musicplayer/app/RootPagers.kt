@@ -20,6 +20,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import org.json.JSONObject
 
 private val Context.dataStore by preferencesDataStore(name = "ui_prefs")
 private val KEY_ACTIVE_ROOT_TAB = stringPreferencesKey("active_root_tab")
@@ -64,6 +65,21 @@ fun rememberLibraryScrollStates() = LibraryScrollStates(
     playlists = rememberLazyGridState()
 )
 
+/** Tab aktif untuk cadangan. */
+internal suspend fun readActiveTabs(context: Context): JSONObject {
+    val prefs = context.dataStore.data.first()
+    return JSONObject()
+        .put("root", prefs[KEY_ACTIVE_ROOT_TAB].orEmpty())
+        .put("library", prefs[KEY_ACTIVE_LIBRARY_TAB].orEmpty())
+}
+
+internal suspend fun restoreActiveTabs(context: Context, tabs: JSONObject) {
+    context.dataStore.edit { prefs ->
+        tabs.optString("root").takeIf { it.isNotEmpty() }?.let { prefs[KEY_ACTIVE_ROOT_TAB] = it }
+        tabs.optString("library").takeIf { it.isNotEmpty() }?.let { prefs[KEY_ACTIVE_LIBRARY_TAB] = it }
+    }
+}
+
 internal object LastLibraryTab {
     var library = LibraryTab.SONGS
 }
@@ -82,7 +98,7 @@ fun rememberRootPagers(hiddenTabs: Set<LibraryTab>): RootPagers {
     LaunchedEffect(libraryTabs) {
         if (appliedTabs != libraryTabs) {
             appliedTabs = libraryTabs
-            libraryPagerState.scrollToPage(libraryTabs.indexOf(LastLibraryTab.library).coerceAtLeast(0))
+            libraryPagerState.requestScrollToPage(libraryTabs.indexOf(LastLibraryTab.library).coerceAtLeast(0))
         }
     }
 
@@ -98,7 +114,8 @@ fun rememberRootPagers(hiddenTabs: Set<LibraryTab>): RootPagers {
 
         val savedLib = context.dataStore.data.map { it[KEY_ACTIVE_LIBRARY_TAB] }.first()
         val libIdx = libraryTabs.indexOfFirst { it.name == savedLib && it != LibraryTab.SEARCH }.takeIf { it >= 0 } ?: 0
-        libraryPagerState.scrollToPage(libIdx)
+        // requestScrollToPage tidak menunggu pager Library dirender (belum ada saat baru install).
+        libraryPagerState.requestScrollToPage(libIdx)
     }
 
     LaunchedEffect(rootPagerState.currentPage) {

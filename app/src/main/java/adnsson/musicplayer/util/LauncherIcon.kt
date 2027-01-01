@@ -13,10 +13,21 @@ import androidx.annotation.StringRes
 enum class LauncherIcon(
     private val aliasName: String,
     @StringRes val labelRes: Int,
-    @DrawableRes val iconRes: Int
+    @DrawableRes val iconRes: Int,
+    @DrawableRes val smallIconRes: Int
 ) {
-    PLUG_PLAY("adnsson.musicplayer.LauncherPlugPlay", R.string.launcher_name_plug_play, R.mipmap.ic_launcher),
-    MUSIC("adnsson.musicplayer.LauncherMusic", R.string.launcher_name_music, R.mipmap.ic_launcher_music);
+    PLUG_PLAY(
+        "adnsson.musicplayer.LauncherPlugPlay",
+        R.string.launcher_name_plug_play,
+        R.mipmap.ic_launcher,
+        R.drawable.ic_notif_plug_play
+    ),
+    MUSIC(
+        "adnsson.musicplayer.LauncherMusic",
+        R.string.launcher_name_music,
+        R.mipmap.ic_launcher_music,
+        R.drawable.ic_notif_music
+    );
 
     private fun component(context: Context) = ComponentName(context.packageName, aliasName)
 

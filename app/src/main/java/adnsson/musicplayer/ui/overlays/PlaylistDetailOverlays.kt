@@ -110,6 +110,16 @@ internal fun PlaylistOverlay(app: AppController, data: AppData) {
                         dao.updatePlaylist(activePl.copy(trackIds = merged))
                     }
                 },
+                onShuffleUpcoming = {
+                    val queueIds = app.player.shuffleUpcomingInPlaylist(activePl)
+                    if (queueIds != null) {
+                        val inPlaylist = activePl.trackIds.toSet()
+                        val ordered = queueIds.filter { it in inPlaylist }
+                        val rest = activePl.trackIds.filterNot { it in ordered.toSet() }
+                        scope.launch { dao.updatePlaylist(activePl.copy(trackIds = ordered + rest)) }
+                    }
+                    queueIds != null
+                },
                 onReorderTracks = { reorderedIds ->
                     scope.launch { dao.updatePlaylist(activePl.copy(trackIds = reorderedIds)) }
                 },

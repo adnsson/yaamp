@@ -1,6 +1,10 @@
 package adnsson.musicplayer.player
 
 import adnsson.musicplayer.player.audio.ReplayGain
+import adnsson.musicplayer.R
+import adnsson.musicplayer.data.prefs.PrefKeys
+import adnsson.musicplayer.util.LauncherIcon
+import adnsson.musicplayer.widget.MusicCircleWidgetProvider
 import android.content.SharedPreferences
 import adnsson.musicplayer.MainActivity
 import adnsson.musicplayer.data.artwork.ArtworkBitmapLoader
@@ -60,6 +64,8 @@ import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.Extractor
 import androidx.media3.extractor.ExtractorsFactory
 import androidx.media3.session.CacheBitmapLoader
+import androidx.media3.session.CommandButton
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
@@ -75,6 +81,9 @@ class MusicPlaybackService : MediaSessionService() {
         private const val ACTIVE_POLL_MS = 500L
         private const val IDLE_POLL_MS = 10_000L
         const val KEY_QUEUE_ITEMS = "queue_items"
+        const val ACTION_TOGGLE_SHUFFLE = "adnsson.musicplayer.TOGGLE_SHUFFLE"
+        private const val ACTION_TOGGLE_FAVORITE = "adnsson.musicplayer.TOGGLE_FAVORITE"
+        private const val ACTION_CYCLE_MODE = "adnsson.musicplayer.CYCLE_MODE"
         const val ACTION_USB_ATTACHED_FROM_SYSTEM = "adnsson.musicplayer.USB_ATTACHED_FROM_SYSTEM"
         private const val ACTION_USB_PERMISSION = "adnsson.musicplayer.USB_PERMISSION"
         private const val PREFS_NAME = "player_settings"
@@ -236,7 +245,98 @@ class MusicPlaybackService : MediaSessionService() {
         }
     }
 
+    // Tombol tambahan di media QS/notifikasi: favorit dan mode (ulang/acak).
+    private val favoritePrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == PrefKeys.FAVORITE_SONG_IDS) updateMediaButtons()
+    }
+    private val shufflePrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == PlayerController.KEY_SHUFFLE) updateMediaButtons()
+    }
+
+    private fun appPrefs() = getSharedPreferences(PrefKeys.FILE, Context.MODE_PRIVATE)
+
+    private fun favoriteIds(): List<Long> =
+        appPrefs().getString(PrefKeys.FAVORITE_SONG_IDS, null)
+            .orEmpty().split(",").mapNotNull { it.toLongOrNull() }
+
+    /** Controller milik UI aplikasi (bukan controller notifikasi). Hanya UI yang bisa menyusun ulang antrean. */
+    private fun uiController(): MediaSession.ControllerInfo? {
+        val session = mediaSession ?: return null
+        return session.connectedControllers.firstOrNull {
+            it.packageName == packageName && !session.isMediaNotificationController(it)
+        }
+    }
+
+    private fun isQueueShuffled(): Boolean =
+        uiController() != null && sessionPrefs().getBoolean(PlayerController.KEY_SHUFFLE, false)
+
+    private fun updateMediaButtons() {
+        val session = mediaSession ?: return
+        val player = session.player
+        val songId = player.currentMediaItem?.mediaId?.toLongOrNull()
+        val isFavorite = songId != null && songId in favoriteIds()
+        val modeIcon = when {
+            isQueueShuffled() -> CommandButton.ICON_SHUFFLE_ON
+            player.repeatMode == Player.REPEAT_MODE_ONE -> CommandButton.ICON_REPEAT_ONE
+            player.repeatMode == Player.REPEAT_MODE_ALL -> CommandButton.ICON_REPEAT_ALL
+            else -> CommandButton.ICON_REPEAT_OFF
+        }
+        session.setMediaButtonPreferences(
+            listOf(
+                CommandButton.Builder(
+                    if (isFavorite) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED
+                )
+                    .setDisplayName(getString(R.string.media_action_favorite))
+                    .setSessionCommand(SessionCommand(ACTION_TOGGLE_FAVORITE, Bundle.EMPTY))
+                    .setSlots(CommandButton.SLOT_OVERFLOW)
+                    .build(),
+                CommandButton.Builder(modeIcon)
+                    .setDisplayName(getString(R.string.media_action_mode))
+                    .setSessionCommand(SessionCommand(ACTION_CYCLE_MODE, Bundle.EMPTY))
+                    .setSlots(CommandButton.SLOT_OVERFLOW)
+                    .build()
+            )
+        )
+    }
+
+    private fun toggleFavorite() {
+        val songId = mediaSession?.player?.currentMediaItem?.mediaId?.toLongOrNull() ?: return
+        val current = favoriteIds()
+        val updated = if (songId in current) current - songId else current + songId
+        appPrefs().edit().putString(PrefKeys.FAVORITE_SONG_IDS, updated.joinToString(",")).apply()
+        MusicCircleWidgetProvider.updateAll(this)
+    }
+
+    /** Urutan: mati -> ulang semua -> ulang satu -> acak -> mati. Acak dilewati bila UI aplikasi tertutup. */
+    private fun cycleMode() {
+        val session = mediaSession ?: return
+        val player = session.player
+        val ui = uiController()
+        val toggleShuffle = SessionCommand(ACTION_TOGGLE_SHUFFLE, Bundle.EMPTY)
+        if (ui != null && isQueueShuffled()) {
+            player.repeatMode = Player.REPEAT_MODE_OFF
+            session.sendCustomCommand(ui, toggleShuffle, Bundle.EMPTY)
+            return
+        }
+        when (player.repeatMode) {
+            Player.REPEAT_MODE_OFF -> player.repeatMode = Player.REPEAT_MODE_ALL
+            Player.REPEAT_MODE_ALL -> player.repeatMode = Player.REPEAT_MODE_ONE
+            else -> {
+                player.repeatMode = Player.REPEAT_MODE_OFF
+                if (ui != null) session.sendCustomCommand(ui, toggleShuffle, Bundle.EMPTY)
+            }
+        }
+    }
+
     private val sessionCallback = object : MediaSession.Callback {
+        override fun onPostConnect(session: MediaSession, controller: MediaSession.ControllerInfo) {
+            updateMediaButtons()
+        }
+
+        override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
+            mainHandler.post { updateMediaButtons() }
+        }
+
         override fun onConnect(
             session: MediaSession,
             controller: MediaSession.ControllerInfo
@@ -246,6 +346,10 @@ class MusicPlaybackService : MediaSessionService() {
 
             val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
                 .apply {
+                    if (isTrusted) {
+                        add(SessionCommand(ACTION_TOGGLE_FAVORITE, Bundle.EMPTY))
+                        add(SessionCommand(ACTION_CYCLE_MODE, Bundle.EMPTY))
+                    }
                     if (isOwnApp) {
                         add(SessionCommand(PlayerController.ACTION_GET_AUDIO_SESSION_ID, Bundle.EMPTY))
                         add(SessionCommand(PlayerController.ACTION_SET_BIT_PERFECT, Bundle.EMPTY))
@@ -283,6 +387,19 @@ class MusicPlaybackService : MediaSessionService() {
             customCommand: SessionCommand,
             args: Bundle
         ): ListenableFuture<SessionResult> {
+            // Tombol media QS dikirim oleh System UI, jadi cukup controller tepercaya.
+            if (controller.packageName == packageName || controller.isTrusted) {
+                when (customCommand.customAction) {
+                    ACTION_TOGGLE_FAVORITE -> {
+                        toggleFavorite()
+                        return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                    }
+                    ACTION_CYCLE_MODE -> {
+                        cycleMode()
+                        return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                    }
+                }
+            }
             if (controller.packageName != packageName) {
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_PERMISSION_DENIED))
             }
@@ -341,6 +458,14 @@ class MusicPlaybackService : MediaSessionService() {
         usbManager = getSystemService(Context.USB_SERVICE) as UsbManager
         dacProvider = UsbDacStatusProvider(applicationContext)
 
+        val notificationProvider = DefaultMediaNotificationProvider.Builder(this)
+    .build()
+    .apply {
+        setSmallIcon(LauncherIcon.current(this@MusicPlaybackService).smallIconRes)
+    }
+setMediaNotificationProvider(notificationProvider)
+
+
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         bitPerfectRequested = prefs.getBoolean(KEY_BIT_PERFECT, true)
         ReplayGain.prefs(this).registerOnSharedPreferenceChangeListener(replayGainListener)
@@ -372,6 +497,9 @@ class MusicPlaybackService : MediaSessionService() {
             .setCallback(sessionCallback)
             .setSessionActivity(sessionActivityPendingIntent)
             .build()
+        appPrefs().registerOnSharedPreferenceChangeListener(favoritePrefsListener)
+        sessionPrefs().registerOnSharedPreferenceChangeListener(shufflePrefsListener)
+        updateMediaButtons()
 
         mainHandler.post(enginePoller)
 
@@ -642,6 +770,14 @@ class MusicPlaybackService : MediaSessionService() {
                     applyReplayGain(exoPlayer)
                 }
                 if (events.containsAny(
+                        Player.EVENT_MEDIA_ITEM_TRANSITION,
+                        Player.EVENT_TIMELINE_CHANGED,
+                        Player.EVENT_REPEAT_MODE_CHANGED
+                    )
+                ) {
+                    updateMediaButtons()
+                }
+                if (events.containsAny(
                         Player.EVENT_TIMELINE_CHANGED,
                         Player.EVENT_MEDIA_ITEM_TRANSITION,
                         Player.EVENT_IS_PLAYING_CHANGED,
@@ -757,6 +893,8 @@ class MusicPlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         serviceScope.cancel()
+        appPrefs().unregisterOnSharedPreferenceChangeListener(favoritePrefsListener)
+        sessionPrefs().unregisterOnSharedPreferenceChangeListener(shufflePrefsListener)
         ReplayGain.prefs(this).unregisterOnSharedPreferenceChangeListener(replayGainListener)
         mainHandler.removeCallbacksAndMessages(null)
         try {

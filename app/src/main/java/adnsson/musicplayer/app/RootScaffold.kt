@@ -351,6 +351,11 @@ private fun RootBottomBar(
                         iconScale.animateTo(0.7f, tween(90))
                         iconScale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 500f))
                     }
+                    // Ketuk lagi tab Search yang sudah aktif: fokus ke kolom cari dan buka keyboard.
+                    if (tab == null && pagers.isSearchActive) {
+                        nav.search.focusRequest++
+                        return@onClick
+                    }
                     focusManager.clearFocus(force = true)
                     keyboardController?.hide()
                     if (tabFilterOpenMap.isNotEmpty()) {
@@ -360,7 +365,7 @@ private fun RootBottomBar(
                         val onLibrary = pagers.activeRootTab == RootTab.LIBRARY
                         when (tab) {
                             null -> {
-                                pagers.library.scrollToPage(searchPage)
+                                pagers.library.requestScrollToPage(searchPage)
                                 pagers.root.scrollToPage(RootTab.LIBRARY.ordinal)
                             }
                             RootTab.LIBRARY -> when {
@@ -401,7 +406,7 @@ private fun RootBottomBar(
                     keyboardController?.hide()
                     tabFilterOpenMap.clear()
                     app.scope.launch {
-                        pagers.library.scrollToPage(index)
+                        pagers.library.requestScrollToPage(index)
                         pagers.root.animateScrollToPage(RootTab.LIBRARY.ordinal)
                     }
                 }

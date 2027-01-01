@@ -185,10 +185,6 @@ fun BeatWaveLineSeekBar(
                     size = Size(w, trackHeight),
                     cornerRadius = trackCorner
                 )
-                drawPath(
-                    path = ribbonPath,
-                    color = inactiveColor.copy(alpha = 0.75f)
-                )
             }
 
             // Sisi progres aktif (kiri)

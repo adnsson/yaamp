@@ -19,39 +19,40 @@ Satu lagi pemutar musik Android yang dibuat untuk memenuhi kebutuhan pribadi—s
 
 ## Screenshot
 
+<summary><b>Mode gelap</b></summary>
+<br>
+
 <p align="center">
-<img src="docs/screenshots/id/home_dark.png" alt="Beranda" width="24%">
-<img src="docs/screenshots/id/library_dark.png" alt="Pustaka" width="24%">
-<img src="docs/screenshots/id/detail_dark.png" alt="Artis" width="24%">
-<img src="docs/screenshots/id/playlist_dark.png" alt="Playlist" width="24%">
+<img src="docs/screenshots/home_dark.png" alt="Beranda" width="24%">
+<img src="docs/screenshots/library_dark.png" alt="Pustaka" width="24%">
+<img src="docs/screenshots/detail_dark.png" alt="Artis" width="24%">
+<img src="docs/screenshots/playlist_dark.png" alt="Playlist" width="24%">
 </p>
 
 <p align="center">
-<img src="docs/screenshots/id/nowplaying_dark.png" alt="Now Playing" width="24%">
-<img src="docs/screenshots/id/lyrics_dark.png" alt="Lirik" width="24%">
-<img src="docs/screenshots/id/eq_dark.png" alt="Equalizer" width="24%">
-<img src="docs/screenshots/id/settings_dark.png" alt="Pengaturan" width="24%">
+<img src="docs/screenshots/nowplaying_dark.png" alt="Now Playing" width="24%">
+<img src="docs/screenshots/lyrics_dark.png" alt="Lirik" width="24%">
+<img src="docs/screenshots/eq_dark.png" alt="Equalizer" width="24%">
+<img src="docs/screenshots/settings_dark.png" alt="Pengaturan" width="24%">
 </p>
 
-<details>
 <summary><b>Mode terang</b></summary>
 <br>
 
 <p align="center">
-<img src="docs/screenshots/id/home_light.png" alt="Beranda" width="24%">
-<img src="docs/screenshots/id/library_light.png" alt="Pustaka" width="24%">
-<img src="docs/screenshots/id/detail_light.png" alt="Artis" width="24%">
-<img src="docs/screenshots/id/playlist_light.png" alt="Playlist" width="24%">
+<img src="docs/screenshots/home_light.png" alt="Beranda" width="24%">
+<img src="docs/screenshots/library_light.png" alt="Pustaka" width="24%">
+<img src="docs/screenshots/detail_light.png" alt="Artis" width="24%">
+<img src="docs/screenshots/playlist_light.png" alt="Playlist" width="24%">
 </p>
 
 <p align="center">
-<img src="docs/screenshots/id/nowplaying_light.png" alt="Now Playing" width="24%">
-<img src="docs/screenshots/id/lyrics_light.png" alt="Lirik" width="24%">
-<img src="docs/screenshots/id/eq_light.png" alt="Equalizer" width="24%">
-<img src="docs/screenshots/id/settings_light.png" alt="Pengaturan" width="24%">
+<img src="docs/screenshots/nowplaying_light.png" alt="Now Playing" width="24%">
+<img src="docs/screenshots/lyrics_light.png" alt="Lirik" width="24%">
+<img src="docs/screenshots/eq_light.png" alt="Equalizer" width="24%">
+<img src="docs/screenshots/settings_light.png" alt="Pengaturan" width="24%">
 </p>
 
-</details>
 
 ## Varian
 

@@ -96,6 +96,7 @@ fun PlaylistDetailScreen(
     onExportM3u8: () -> Unit,
     onAddSongsToPlaylist: (List<Long>) -> Unit,
     onReorderTracks: (List<Long>) -> Unit,
+    onShuffleUpcoming: () -> Boolean,
     onRemoveSongsFromPlaylist: (List<Long>) -> Unit,
     onPlaySpecificSong: (List<Song>, Int) -> Unit,
     playlists: List<PlaylistEntity> = emptyList(),
@@ -406,7 +407,7 @@ fun PlaylistDetailScreen(
                             onAddSongs = { showAddSongsDialog = true },
                             onShuffleOrder = {
                                 val list = currentTrackIds
-                                if (list.size > 1) {
+                                if (list.size > 1 && !onShuffleUpcoming()) {
                                     var shuffled = list.shuffled()
                                     while (shuffled == list) {
                                         shuffled = list.shuffled()

@@ -18,6 +18,9 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.session.MediaController
+import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.Futures
+import androidx.media3.session.SessionResult
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
@@ -42,12 +45,12 @@ class PlayerController(
     private val playlistDao: PlaylistDao
 ) {
     companion object {
-        private const val KEY_SONG_ID = "last_played_song_id"
-        private const val KEY_QUEUE_IDS = "last_queue_ids"
-        private const val KEY_POSITION_MS = "last_position_ms"
-        private const val KEY_SHUFFLE = "last_shuffle_enabled"
-        private const val KEY_REPEAT_MODE = "last_repeat_mode"
-        private const val KEY_ORIGINAL_QUEUE_IDS = "last_original_queue_ids"
+        internal const val KEY_SONG_ID = "last_played_song_id"
+        internal const val KEY_QUEUE_IDS = "last_queue_ids"
+        internal const val KEY_POSITION_MS = "last_position_ms"
+        internal const val KEY_SHUFFLE = "last_shuffle_enabled"
+        internal const val KEY_REPEAT_MODE = "last_repeat_mode"
+        internal const val KEY_ORIGINAL_QUEUE_IDS = "last_original_queue_ids"
 
         const val ACTION_SET_BIT_PERFECT = "adnsson.musicplayer.ACTION_SET_BIT_PERFECT"
         const val EXTRA_ENABLED = "enabled"
@@ -146,7 +149,22 @@ class PlayerController(
         }
 
         val sessionToken = SessionToken(appContext, ComponentName(appContext, MusicPlaybackService::class.java))
-        val controllerFuture = MediaController.Builder(appContext, sessionToken).buildAsync()
+        val controllerFuture = MediaController.Builder(appContext, sessionToken)
+            .setListener(object : MediaController.Listener {
+                override fun onCustomCommand(
+                    controller: MediaController,
+                    command: SessionCommand,
+                    args: Bundle
+                ): ListenableFuture<SessionResult> {
+                    // Tombol mode di media QS meminta acak/batal acak antrean.
+                    if (command.customAction != MusicPlaybackService.ACTION_TOGGLE_SHUFFLE) {
+                        return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
+                    }
+                    toggleShuffleInQueue()
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+            })
+            .buildAsync()
         controllerFuture.addListener({
             val connected = try {
                 controllerFuture.get()
@@ -535,6 +553,33 @@ class PlayerController(
         saveLastSessionState()
     }
 
+    /**
+     * Melepas file dari player selama [block] menimpanya. Tanpa ini decoder membaca file yang sedang
+     * ditulis ulang (posisi audio bergeser) dan terdengar seperti seek cepat.
+     */
+    suspend fun <T> withFilesReleased(songIds: Set<Long>, block: suspend () -> T): T {
+        val player = mediaController ?: return block()
+        fun isAffected(index: Int) = index in 0 until player.mediaItemCount &&
+            player.getMediaItemAt(index).mediaId.toLongOrNull() in songIds
+        // Lagu berikutnya ikut dicek karena sudah dimuat lebih awal untuk gapless.
+        if (player.playbackState == Player.STATE_IDLE ||
+            !(isAffected(player.currentMediaItemIndex) || isAffected(player.nextMediaItemIndex))
+        ) {
+            return block()
+        }
+        val index = player.currentMediaItemIndex
+        val positionMs = player.currentPosition.coerceAtLeast(0L)
+        player.stop()
+        return try {
+            delay(150) // beri waktu service menutup file
+            block()
+        } finally {
+            player.seekTo(index, positionMs)
+            // Saat dijeda di jalur USB, DAC baru diambil ketika tombol play ditekan.
+            if (player.playWhenReady || !UsbAudioEngineState.usbPathActive.value) player.prepare()
+        }
+    }
+
     fun togglePlayPause() {
         val player = mediaController ?: return
         if (player.isPlaying || (player.playWhenReady && player.playbackState != Player.STATE_ENDED)) {
@@ -606,8 +651,10 @@ class PlayerController(
         // Permutasi: posisi baru -> indeks lama. Lagu yang sedang diputar tidak disentuh sehingga audio tidak terputus.
         val order: List<Int> = if (newShuffle) {
             setOriginalQueueOrder(list)
-            val others = list.indices.filter { it != currentIndex }
-            listOf(currentIndex) + fisherYatesShuffle(others)
+            // Lagu yang sudah terputar (termasuk yang sedang diputar) tetap di tempat; hanya sisanya yang diacak.
+            val played = (0..currentIndex).toList()
+            val upcoming = (currentIndex + 1..list.lastIndex).toList()
+            played + fisherYatesShuffle(upcoming)
         } else {
             val restored = restoreOriginalOrder(list, originalQueueOrder)
             setOriginalQueueOrder(null)
@@ -632,6 +679,42 @@ class PlayerController(
                 )
             }
         }
+    }
+
+    /**
+     * Acak urutan dari header playlist saat playlist itu sedang diputar: hanya lagu setelah lagu aktif.
+     * @return urutan antrean baru, atau null bila playlist ini tidak sedang diputar.
+     */
+    fun shuffleUpcomingInPlaylist(playlist: PlaylistEntity): List<Long>? {
+        val ctrl = mediaController ?: return null
+        val current = _currentSong.value ?: return null
+        val list = _queue.value
+        val isActive = activePlaylistId == playlist.id ||
+            (activePlaylistId == null && list.map { it.id }.toSet() == playlist.trackIds.toSet())
+        if (!isActive || ctrl.mediaItemCount != list.size) return null
+        val currentIndex = ctrl.currentMediaItemIndex.takeIf { it in list.indices } ?: return null
+
+        activePlaylistId = playlist.id
+        val order = (0..currentIndex).toList() +
+            fisherYatesShuffle((currentIndex + 1..list.lastIndex).toList())
+        val newQueue = order.map { list[it] }
+        _isShuffleEnabled.value = false
+        setOriginalQueueOrder(null)
+        _queue.value = newQueue
+        applyQueueOrderInPlace(ctrl, list, order, currentIndex, currentIndex)
+        saveLastSessionState()
+
+        val pos = _currentPositionMs.value
+        scope.launch(Dispatchers.IO) {
+            playlistDao.updatePlaybackSession(
+                playlistId = playlist.id,
+                orderIds = newQueue.map { it.id },
+                trackId = current.id,
+                positionMs = pos,
+                isShuffled = false
+            )
+        }
+        return newQueue.map { it.id }
     }
 
     /**

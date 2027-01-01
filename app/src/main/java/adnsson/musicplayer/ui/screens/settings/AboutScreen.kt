@@ -5,14 +5,13 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import adnsson.musicplayer.R
 import adnsson.musicplayer.ui.components.buttons.TopBarActionButton
 import adnsson.musicplayer.ui.components.settings.AboutRow
-import adnsson.musicplayer.ui.components.settings.UpdaterCard
+import adnsson.musicplayer.ui.components.settings.AppIconImage
+import adnsson.musicplayer.ui.components.settings.UpdaterIconButton
 import adnsson.musicplayer.ui.components.settings.hasOnlineServices
 import adnsson.musicplayer.ui.theme.Dimens
 import adnsson.musicplayer.util.GroupPosition
+import adnsson.musicplayer.util.LauncherIcon
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import androidx.activity.compose.BackHandler
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 import androidx.compose.ui.graphics.graphicsLayer
@@ -28,7 +27,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -49,6 +47,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -92,13 +91,13 @@ private val library = listOf(
     ),
     AboutItem(
         "FFmpeg",
-        Icons.Rounded.Memory,
+        Icons.Rounded.Extension,
         "https://ffmpeg.org",
         R.string.about_desc_ffmpeg
     ),
     AboutItem(
         "libFLAC",
-        Icons.Rounded.GraphicEq,
+        Icons.Rounded.Extension,
         "https://github.com/xiph/flac",
         R.string.about_desc_libflac
     )
@@ -119,7 +118,7 @@ private val services = listOf(
     ),
     AboutItem(
         "iTunes Search",
-        Icons.Rounded.Search,
+        Icons.Rounded.MusicNote,
         "https://www.apple.com/itunes/",
         R.string.about_desc_itunes
     ),
@@ -131,19 +130,19 @@ private val services = listOf(
     ),
     AboutItem(
         "LyricsPlus",
-        Icons.Rounded.Subtitles,
+        Icons.Rounded.Lyrics,
         "https://github.com/ibratabian17/lyricsplus",
         R.string.about_desc_lyrics
     ),
     AboutItem(
         "lrc.red",
-        Icons.Rounded.TextSnippet,
+        Icons.Rounded.Lyrics,
         "https://lrc.red",
         R.string.about_desc_lyrics
     ),
     AboutItem(
         "Zarz-LRC",
-        Icons.Rounded.MusicNote,
+        Icons.Rounded.Lyrics,
         "https://lyrics.zarz.moe/",
         R.string.about_desc_lyrics
     )
@@ -152,19 +151,19 @@ private val services = listOf(
 private val mentions = listOf(
     AboutItem(
         "Retro Music",
-        Icons.Rounded.Palette,
+        Icons.Rounded.MusicNote,
         "https://github.com/RetroMusicPlayer/RetroMusicPlayer",
         R.string.about_desc_retro
     ),
     AboutItem(
         "Mornye",
-        Icons.Rounded.AutoAwesome,
+        Icons.Rounded.Download,
         "https://github.com/mornyeapp/Mornye",
         R.string.about_desc_mornye
     ),
     AboutItem(
         "PixelPlayerOSS",
-        Icons.Rounded.Widgets,
+        Icons.Rounded.PlayCircle,
         "https://github.com/PixelPlayerHQ/PixelPlayerOSS",
         R.string.about_desc_pixelplayer
     )
@@ -174,7 +173,7 @@ private val noticeEntries = listOf(
     NoticeEntry(
         title = "Overview",
         license = "All components & credits",
-        icon = Icons.Rounded.ListAlt,
+        icon = Icons.Rounded.Description,
         source = NoticeSource.Section("third_party_notices.txt", "# Third-party notices")
     ),
     NoticeEntry(
@@ -186,13 +185,13 @@ private val noticeEntries = listOf(
     NoticeEntry(
         title = "libFLAC 1.4.3",
         license = "BSD-3-Clause",
-        icon = Icons.Rounded.GraphicEq,
+        icon = Icons.Rounded.Extension,
         source = NoticeSource.Section("third_party_notices.txt", "## libFLAC")
     ),
     NoticeEntry(
         title = "Jellyfin Media3 FFmpeg & FFmpeg",
         license = "GPL-3.0 / LGPL-2.1-or-later",
-        icon = Icons.Rounded.Memory,
+        icon = Icons.Rounded.Extension,
         source = NoticeSource.AssetFiles(listOf("gpl-3.0.txt"))
     ),
     NoticeEntry(
@@ -216,13 +215,7 @@ fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val info = remember { context.packageManager.getPackageInfo(context.packageName, 0) }
-    val icon = remember {
-        val drawable = context.packageManager.getApplicationIcon(context.packageName)
-        Bitmap.createBitmap(288, 288, Bitmap.Config.ARGB_8888).also {
-            drawable.setBounds(0, 0, 288, 288)
-            drawable.draw(Canvas(it))
-        }.asImageBitmap()
-    }
+    val iconRes = remember { LauncherIcon.current(context).iconRes }
     val visibleNotices = remember {
         noticeEntries.filter { hasOnlineServices || !it.onlineOnly }
     }
@@ -265,21 +258,11 @@ fun AboutScreen(onBack: () -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.padding(24.dp)
                 ) {
-                    Image(icon, contentDescription = null, modifier = Modifier.size(96.dp))
+                    AppIconImage(iconRes = iconRes, size = 96.dp)
+
                     Spacer(Modifier.height(Dimens.Space12))
                     Text("Plug&Play", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(Dimens.Space6))
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ) {
-                        Text(
-                            "v${info.versionName} beta",
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.padding(horizontal = Dimens.Space12, vertical = Dimens.Space4)
-                        )
-                    }
+
                     Spacer(Modifier.height(Dimens.Space12))
                     Text(
                         stringResource(R.string.about_tagline),
@@ -287,6 +270,44 @@ fun AboutScreen(onBack: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
+
+                    Spacer(Modifier.height(Dimens.Space12))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+                        modifier = Modifier.height(32.dp)
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.fillMaxHeight()
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(Dimens.Space6),
+                                modifier = Modifier.padding(horizontal = Dimens.Space12)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Info,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "v${info.versionName} beta",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                    ),
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        if (hasOnlineServices) {
+                            UpdaterIconButton(
+                                modifier = Modifier.fillMaxHeight()
+                            )
+                        }
+                    }
                 }
             }
 
@@ -336,16 +357,9 @@ fun AboutScreen(onBack: () -> Unit) {
                     )
                 }
             }
-            AboutGroup(R.string.about_app) {
-                AboutRow(
-                    stringResource(R.string.about_version),
-                    Icons.Rounded.Info,
-                    GroupPosition.TOP,
-                    "${info.versionName} (${info.longVersionCode})"
-                )
-                UpdaterCard()
+            AboutGroup(R.string.about_license) {
                 val license = stringResource(R.string.about_license)
-                AboutRow(license, Icons.Rounded.Gavel, GroupPosition.MIDDLE, "GNU GPL v3.0") {
+                AboutRow(license, Icons.Rounded.Gavel, GroupPosition.TOP, "GNU GPL v3.0") {
                     document = license to NoticeSource.AssetFiles(listOf("gpl-3.0.txt"))
                 }
                 val notices = stringResource(R.string.about_notices)
@@ -369,97 +383,131 @@ fun AboutScreen(onBack: () -> Unit) {
         enter = slideInHorizontally(tween(280, easing = FastOutSlowInEasing)) { it },
         exit = slideOutHorizontally(tween(230, easing = FastOutSlowInEasing)) { it }
     ) {
-            val requestClose = {
+        val requestClose = {
+            document = null
+            showNoticesList = false
+        }
+        val activeDoc = lastDocument
+        val headerTitle = activeDoc?.first ?: stringResource(R.string.about_notices)
+
+        val handleBack: () -> Unit = {
+            if (activeDoc != null && showNoticesList) {
                 document = null
-                showNoticesList = false
+            } else {
+                requestClose()
             }
-            val activeDoc = lastDocument
-            val headerTitle = activeDoc?.first ?: stringResource(R.string.about_notices)
+        }
 
-            val handleBack: () -> Unit = {
-                if (activeDoc != null && showNoticesList) {
-                    document = null
-                } else {
-                    requestClose()
+        val backToList = activeDoc != null && showNoticesList
+        var detailBackProgress by remember { mutableFloatStateOf(0f) }
+        val detailScope = rememberCoroutineScope()
+
+        PredictiveBackHandler(enabled = overlayVisible && backToList) { events ->
+            try {
+                events.collect { detailBackProgress = it.progress }
+                document = null
+                detailBackProgress = 0f
+            } catch (e: CancellationException) {
+                detailScope.launch {
+                    animate(detailBackProgress, 0f) { value, _ -> detailBackProgress = value }
                 }
+                throw e
             }
+        }
 
-            val backToList = activeDoc != null && showNoticesList
-            BackHandler(enabled = overlayVisible && backToList, onBack = handleBack)
-            val overlayBack = predictiveBackSlide(
-                enabled = overlayVisible && !backToList,
-                onBack = handleBack
-            )
+        val overlayBack = predictiveBackSlide(
+            enabled = overlayVisible && !backToList,
+            onBack = handleBack
+        )
 
-            Scaffold(
-                modifier = overlayBack,
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                topBar = {
-                    TopAppBar(
-                        title = {
-                            AnimatedContent(
-                                targetState = headerTitle,
-                                transitionSpec = {
-                                    val isOpeningDetail = activeDoc != null
-                                    if (isOpeningDetail) {
-                                        (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 4 } +
-                                            fadeIn(tween(220))) togetherWith
-                                            (slideOutHorizontally(tween(200, easing = FastOutSlowInEasing)) { -it / 4 } +
-                                                fadeOut(tween(150)))
-                                    } else {
-                                        (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { -it / 4 } +
-                                            fadeIn(tween(220))) togetherWith
-                                            (slideOutHorizontally(tween(200, easing = FastOutSlowInEasing)) { it / 4 } +
-                                                fadeOut(tween(150)))
-                                    }
-                                },
-                                label = "LicenseHeaderTitle"
-                            ) { title ->
-                                Text(
-                                    title,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1
-                                )
-                            }
-                        },
-                        navigationIcon = {
-                            Box(Modifier.padding(start = Dimens.Space12, end = Dimens.Space8)) {
-                                TopBarActionButton(
-                                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                                    contentDescription = stringResource(R.string.back_desc),
-                                    onClick = handleBack,
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    tint = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-                    )
-                }
-            ) { overlayPadding ->
-                AnimatedContent(
-                    targetState = activeDoc,
-                    contentKey = { it?.first ?: "__list__" },
-                    transitionSpec = {
-                        val isOpeningDetail = targetState != null
-                        val easing = FastOutSlowInEasing
-                        if (isOpeningDetail) {
-                            (slideInHorizontally(tween(280, easing = easing)) { it } +
-                                fadeIn(tween(220))) togetherWith
-                                (slideOutHorizontally(tween(280, easing = easing)) { -it / 3 } +
-                                    fadeOut(tween(180)))
-                        } else {
-                            (slideInHorizontally(tween(280, easing = easing)) { -it / 3 } +
-                                fadeIn(tween(220))) togetherWith
-                                (slideOutHorizontally(tween(280, easing = easing)) { it } +
-                                    fadeOut(tween(180)))
+        Scaffold(
+            modifier = overlayBack,
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            topBar = {
+                TopAppBar(
+                    title = {
+                        AnimatedContent(
+                            targetState = headerTitle,
+                            transitionSpec = {
+                                val isOpeningDetail = activeDoc != null
+                                if (isOpeningDetail) {
+                                    (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 4 } +
+                                        fadeIn(tween(220))) togetherWith
+                                        (slideOutHorizontally(tween(200, easing = FastOutSlowInEasing)) { -it / 4 } +
+                                            fadeOut(tween(150)))
+                                } else {
+                                    (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { -it / 4 } +
+                                        fadeIn(tween(220))) togetherWith
+                                        (slideOutHorizontally(tween(200, easing = FastOutSlowInEasing)) { it / 4 } +
+                                            fadeOut(tween(150)))
+                                }
+                            },
+                            label = "LicenseHeaderTitle"
+                        ) { title ->
+                            Text(
+                                title,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
                         }
                     },
-                    label = "LicenseOverlayContent",
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = overlayPadding.calculateTopPadding())
-                ) { doc ->
+                    navigationIcon = {
+                        Box(Modifier.padding(start = Dimens.Space12, end = Dimens.Space8)) {
+                            TopBarActionButton(
+                                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.back_desc),
+                                onClick = handleBack,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                )
+            }
+        ) { overlayPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = overlayPadding.calculateTopPadding())
+            ) {
+                // Layer bawah: daftar notices (selalu ada saat showNoticesList = true)
+                if (showNoticesList) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = Dimens.Space16,
+                            end = Dimens.Space16,
+                            top = Dimens.Space8,
+                            bottom = Dimens.Space16
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.Space2)
+                    ) {
+                        items(visibleNotices.indices.toList()) { i ->
+                            val entry = visibleNotices[i]
+                            AboutRow(
+                                title = entry.title,
+                                icon = entry.icon,
+                                position = positionOf(i, visibleNotices.size),
+                                subtitle = entry.license,
+                                onClick = { document = entry.title to entry.source }
+                            )
+                        }
+                        item {
+                            Spacer(Modifier.navigationBarsPadding())
+                        }
+                    }
+                }
+
+                // Layer atas: teks lisensi/notice dengan animasi masuk & peek gesture back
+                AnimatedVisibility(
+                    visible = document != null,
+                    enter = slideInHorizontally(tween(280, easing = FastOutSlowInEasing)) { it } +
+                        fadeIn(tween(220)),
+                    exit = slideOutHorizontally(tween(230, easing = FastOutSlowInEasing)) { it } +
+                        fadeOut(tween(180))
+                ) {
+                    val doc = activeDoc
                     if (doc != null) {
                         val paragraphs by produceState<List<String>>(
                             initialValue = emptyList(),
@@ -470,55 +518,40 @@ fun AboutScreen(onBack: () -> Unit) {
                             }
                         }
 
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                start = Dimens.Space16,
-                                end = Dimens.Space16,
-                                top = Dimens.Space8,
-                                bottom = Dimens.Space16
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(Dimens.Space12)
+                        Surface(
+                            color = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    translationX = detailBackProgress * size.width * 0.85f
+                                }
                         ) {
-                            items(paragraphs) { paragraph ->
-                                Text(
-                                    paragraph,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                            item {
-                                Spacer(Modifier.navigationBarsPadding())
-                            }
-                        }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                start = Dimens.Space16,
-                                end = Dimens.Space16,
-                                top = Dimens.Space8,
-                                bottom = Dimens.Space16
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(Dimens.Space2)
-                        ) {
-                            items(visibleNotices.indices.toList()) { i ->
-                                val entry = visibleNotices[i]
-                                AboutRow(
-                                    title = entry.title,
-                                    icon = entry.icon,
-                                    position = positionOf(i, visibleNotices.size),
-                                    subtitle = entry.license,
-                                    onClick = { document = entry.title to entry.source }
-                                )
-                            }
-                            item {
-                                Spacer(Modifier.navigationBarsPadding())
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(
+                                    start = Dimens.Space16,
+                                    end = Dimens.Space16,
+                                    top = Dimens.Space8,
+                                    bottom = Dimens.Space16
+                                ),
+                                verticalArrangement = Arrangement.spacedBy(Dimens.Space12)
+                            ) {
+                                items(paragraphs) { paragraph ->
+                                    Text(
+                                        paragraph,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                                item {
+                                    Spacer(Modifier.navigationBarsPadding())
+                                }
                             }
                         }
                     }
                 }
             }
+        }
     }
 }
 

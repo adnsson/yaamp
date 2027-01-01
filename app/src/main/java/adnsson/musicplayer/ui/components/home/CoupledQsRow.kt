@@ -75,7 +75,7 @@ internal fun CoupledQsRow(
         label = "qs_right_weight"
     )
 
-    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Space10)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Space8)) {
         leftContent(Modifier.weight(leftWeight), leftInteraction) {
             if (leftEnabled) triggerClick(-1, onLeftAction)
         }

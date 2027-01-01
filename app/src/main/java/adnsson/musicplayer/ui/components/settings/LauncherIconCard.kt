@@ -136,7 +136,7 @@ private fun LauncherIconPreview(
 }
 
 @Composable
-private fun AppIconImage(iconRes: Int, size: Dp) {
+internal fun AppIconImage(iconRes: Int, size: Dp) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val sizePx = with(LocalDensity.current) { size.roundToPx() }

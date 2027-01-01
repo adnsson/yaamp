@@ -75,7 +75,6 @@ fun BentoSuggestionsGrid5x5(
     onSongClick: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     val gap: Dp = 7.dp
     BoxWithConstraints(modifier = modifier) {
         val cellSize = (maxWidth - gap * 4) / 5f
@@ -92,80 +91,98 @@ fun BentoSuggestionsGrid5x5(
                     val itemSize = cellSize * slot.span + gap * (slot.span - 1)
                     val offsetX = (cellSize + gap) * slot.col
                     val offsetY = (cellSize + gap) * slot.row
-                    val cornerRadius = when (slot.span) {
-                        3 -> 22.dp
-                        2 -> Dimens.Space16
-                        else -> Dimens.Space12
-                    }
-                    val targetDecodePx = when (slot.span) {
-                        3 -> 360
-                        2 -> 240
-                        else -> 140
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(cornerRadius),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    BentoTile(
+                        song = song,
+                        span = slot.span,
+                        onClick = { onSongClick(index) },
                         modifier = Modifier
                             .offset(x = offsetX, y = offsetY)
                             .size(itemSize)
-                            .clip(RoundedCornerShape(cornerRadius))
-                            .clickable { onSongClick(index) }
-                    ) {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            AsyncImage(
-                                model = remember(song.albumArtUri, targetDecodePx) {
-                                    ImageRequest.Builder(context)
-                                        .data(song.albumArtUri)
-                                        .size(targetDecodePx)
-                                        .crossfade(false)
-                                        .build()
-                                },
-                                contentDescription = song.title,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun BentoTile(
+    song: Song,
+    span: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val cornerRadius = when (span) {
+        3 -> 22.dp
+        2 -> Dimens.Space16
+        else -> Dimens.Space12
+    }
+    val targetDecodePx = bentoDecodePx(span)
+
+    Surface(
+        shape = RoundedCornerShape(cornerRadius),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = modifier
+            .clip(RoundedCornerShape(cornerRadius))
+            .clickable(onClick = onClick)
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            AsyncImage(
+                model = remember(song.albumArtUri, targetDecodePx) {
+                    ImageRequest.Builder(context)
+                        .data(song.albumArtUri)
+                        .size(targetDecodePx)
+                        .crossfade(false)
+                        .build()
+                },
+                contentDescription = song.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            if (span >= 2) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0.35f to Color.Transparent,
+                                1.0f to Color.Black.copy(alpha = 0.76f)
                             )
-                            if (slot.span >= 2) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(
-                                            Brush.verticalGradient(
-                                                0.35f to Color.Transparent,
-                                                1.0f to Color.Black.copy(alpha = 0.76f)
-                                            )
-                                        )
-                                )
-                                Column(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomStart)
-                                        .padding(if (slot.span == 3) Dimens.Space12 else Dimens.Space8)
-                                ) {
-                                    Text(
-                                        text = song.title,
-                                        color = Color.White,
-                                        style = if (slot.span == 3) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    if (slot.span == 3) {
-                                        Text(
-                                            text = song.artist,
-                                            color = Color.White.copy(alpha = 0.82f),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                        )
+                )
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(if (span == 3) Dimens.Space12 else Dimens.Space8)
+                ) {
+                    Text(
+                        text = song.title,
+                        color = Color.White,
+                        style = if (span == 3) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (span == 3) {
+                        Text(
+                            text = song.artist,
+                            color = Color.White.copy(alpha = 0.82f),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
         }
     }
+}
+
+internal fun bentoDecodePx(span: Int): Int = when (span) {
+    3 -> 360
+    2 -> 240
+    else -> 140
 }
 
 @Composable

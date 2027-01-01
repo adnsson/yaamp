@@ -159,7 +159,7 @@ internal fun ListeningStatsOverlayHost(app: AppController, data: AppData) {
         app.scope.launch {
             app.pagers.root.scrollToPage(RootTab.LIBRARY.ordinal)
             val idx = app.pagers.libraryTabs.indexOf(tab)
-            if (idx >= 0) app.pagers.library.scrollToPage(idx)
+            if (idx >= 0) app.pagers.library.requestScrollToPage(idx)
         }
     }
     val isStatsTopMost = nav.showListeningStatsOverlay &&

@@ -6,7 +6,7 @@
     <string name="launcher_name_plug_play" translatable="false">Plug&amp;Play</string>
     <string name="launcher_name_music" translatable="false">Music</string>
 
-    <!-- Common Actions & Navigation -->
+    <!-- Common Actions -->
     <string name="btn_create">Create</string>
     <string name="btn_add">Add</string>
     <string name="btn_save">Save</string>
@@ -23,6 +23,18 @@
     <string name="navigate_up_desc">Up</string>
     <string name="cd_expand">Expand</string>
 
+    <!-- Navigation & Tabs -->
+    <string name="tab_home">Home</string>
+    <string name="tab_songs">Songs</string>
+    <string name="tab_artists">Artists</string>
+    <string name="tab_albums">Albums</string>
+    <string name="tab_playlists">Playlists</string>
+    <string name="tab_folders">Folders</string>
+    <string name="tab_genres">Genres</string>
+    <string name="tab_years">Years</string>
+    <string name="nav_library">Library</string>
+    <string name="nav_search">Search</string>
+
     <!-- Onboarding -->
     <string name="onboarding_welcome_title">Welcome</string>
     <string name="onboarding_welcome_subtitle">Let\'s set up a few essential permissions in seconds so your music library is ready to play.</string>
@@ -32,27 +44,23 @@
     <string name="onboarding_finish_later_action">Skip &amp; open app</string>
     <string name="onboarding_done_action">Done</string>
     <string name="onboarding_open_settings_action">Open settings</string>
-
     <string name="onboarding_media_title">Access music library</string>
     <string name="onboarding_media_subtitle">Needed to read and play songs from your device storage.</string>
     <string name="onboarding_media_bullet_1">Scans local songs, albums, artists, and playlists</string>
     <string name="onboarding_media_bullet_2">Supports offline playback and USB DAC</string>
     <string name="onboarding_media_granted">Music access is enabled</string>
     <string name="onboarding_media_action">Allow music access</string>
-
     <string name="onboarding_notif_title">Playback controls &amp; notifications</string>
     <string name="onboarding_notif_subtitle">Allow notifications so you can control playback from the lock screen and notification shade.</string>
     <string name="onboarding_notif_bullet_1">Quick play/pause, next, and previous controls</string>
     <string name="onboarding_notif_bullet_2">Keeps playback service active in the background</string>
     <string name="onboarding_notif_granted">Notification permission is enabled</string>
     <string name="onboarding_notif_action">Allow notifications</string>
-
     <string name="onboarding_files_title">Scan unindexed audio files</string>
     <string name="onboarding_files_subtitle">Optional. Enable all files access so formats like DSF/DSD, AIFF, and APE not indexed by MediaStore can be found.</string>
     <string name="onboarding_files_bullet_1">Finds tracks in custom folders or SD cards</string>
     <string name="onboarding_files_bullet_2">Can be changed anytime in Settings</string>
     <string name="onboarding_files_granted">All files access is enabled</string>
-
     <string name="onboarding_restore_title">Restore backup</string>
     <string name="onboarding_restore_subtitle">Optional. Have a backup from a previous install? Restore your data now.</string>
     <string name="onboarding_restore_bullet_1">Choose a saved backup file (ZIP or JSON)</string>
@@ -60,13 +68,11 @@
     <string name="onboarding_restore_done">Backup file selected</string>
     <string name="onboarding_restore_action">Choose backup file</string>
 
-    <!-- Library Scanning -->
+    <!-- Library: Scanning -->
     <string name="library_refreshed_message">Library updated</string>
-    <string name="toast_need_all_files_access">Enable access to all files, then delete again</string>
     <string name="updating_library_title">Updating your library…</string>
     <string name="updating_library_subtitle">Scanning audio files on your device</string>
     <string name="updating_library_found_format">Found %1$d tracks so far…</string>
-
     <string name="scan_now">Scan now</string>
     <string name="scan_running">Scanning…</string>
     <string name="scan_exclude_title">Excluded folders</string>
@@ -79,7 +85,7 @@
     <string name="scan_exclude_search_close">Close search</string>
     <string name="scan_exclude_no_match">No matching folder</string>
 
-    <!-- Storage -->
+    <!-- Library: Storage -->
     <string name="internal_storage">Internal Storage</string>
     <string name="storage_root">Storage</string>
     <string name="sd_card_storage">SD Card</string>
@@ -87,19 +93,7 @@
     <string name="storage_filter_title">Storage</string>
     <string name="storage_filter_all">All storage</string>
 
-    <!-- Tabs & Navigation -->
-    <string name="tab_home">Home</string>
-    <string name="tab_songs">Songs</string>
-    <string name="tab_artists">Artists</string>
-    <string name="tab_albums">Albums</string>
-    <string name="tab_playlists">Playlists</string>
-    <string name="tab_folders">Folders</string>
-    <string name="tab_genres">Genres</string>
-    <string name="tab_years">Years</string>
-    <string name="nav_library">Library</string>
-    <string name="nav_search">Search</string>
-
-    <!-- Empty States & View Modes -->
+    <!-- Library: Empty States & View Modes -->
     <string name="empty_songs_library">No songs found in library yet</string>
     <string name="empty_artists_library">No artists found in library yet</string>
     <string name="empty_albums_library">No albums found in library yet</string>
@@ -109,87 +103,6 @@
     <string name="empty_filtered_songs">No songs match this filter</string>
     <string name="cd_grid_view">Grid view</string>
     <string name="cd_list_view">List view</string>
-
-    <!-- Home -->
-    <string name="greeting_morning">Good morning,</string>
-    <string name="greeting_afternoon">Good afternoon,</string>
-    <string name="greeting_evening">Good evening,</string>
-    <string name="greeting_night">Good night,</string>
-    <string name="default_user_name">Buddy</string>
-    <string name="cd_edit_home">Edit Home</string>
-    <string name="home_section_greeting">Greeting</string>
-    <string name="home_shortcuts">Shortcuts</string>
-    <string name="home_pinned_favorites">Pinned &amp; favorites</string>
-    <string name="pinned_section_title">Pinned</string>
-    <string name="favorites_section_title">Favorite</string>
-    <string name="pinned_empty_desc">No pinned yet</string>
-    <string name="favorites_empty_desc">No favorite song yet</string>
-    <string name="pinned_item_count">%1$d item</string>
-    <string name="home_suggestions">Suggestions</string>
-    <string name="home_no_suggestions">No suggestions available yet</string>
-    <string name="home_refresh_suggestions">Refresh suggestions</string>
-    <string name="home_top_artists">Top artists</string>
-    <string name="home_top_albums">Top albums</string>
-    <string name="home_mixes_for_you">Mixes for you</string>
-    <string name="home_no_music">No music found yet</string>
-    <string name="home_no_tracks">No tracks available</string>
-
-    <!-- Home Quick Shortcuts & History -->
-    <string name="home_qs_history">History</string>
-    <string name="home_qs_no_history">No history</string>
-    <string name="home_qs_played_format">%1$d played</string>
-    <string name="home_qs_history_subtitle_format">%1$d recently played tracks</string>
-    <string name="home_qs_last_added">Last added</string>
-    <string name="home_qs_last_added_subtitle">Recently added to your library</string>
-    <string name="last_added_filter_desc">Filter by date added</string>
-    <string name="last_added_filter_1_week">1 week</string>
-    <string name="last_added_filter_1_month">1 month</string>
-    <string name="last_added_filter_3_months">3 months</string>
-    <string name="last_added_filter_6_months">6 months</string>
-    <string name="last_added_filter_1_year">1 year</string>
-    <string name="last_added_filter_all_time">All time</string>
-    <string name="home_qs_empty">Empty</string>
-    <string name="home_qs_tracks_format">%1$d tracks</string>
-    <string name="home_qs_most_played">Most played</string>
-    <string name="home_qs_most_played_subtitle">Your top rotation tracks</string>
-    <string name="home_qs_shuffle_all">Shuffle all</string>
-    <string name="home_qs_listening_stats">Listening Stats</string>
-    <string name="plays_count_format">%1$d plays</string>
-    <string name="plays_songs_format">%1$d plays • %2$d songs</string>
-    <string name="album_artist_plays_format">%1$s • %2$d plays</string>
-    <string name="history_clear_title">Clear history?</string>
-    <string name="history_clear_message">All songs will be removed from your listening history. Files are not deleted.</string>
-
-    <!-- Listening Stats -->
-    <string name="stats_screen_title">Listening Stats</string>
-    <string name="stats_total_plays">Total Plays</string>
-    <string name="stats_listened_duration_format">%1$s listened</string>
-    <string name="duration_with_hours_unit">%1$s hours</string>
-    <string name="duration_with_minutes_unit">%1$s minutes</string>
-    <string name="stats_total_tracks">Library Tracks</string>
-    <string name="stats_unique_artists">Artists</string>
-    <string name="stats_unique_albums">Albums</string>
-    <string name="stats_audio_formats">Audio Formats</string>
-
-    <!-- Mixes -->
-    <string name="mix_artist_subtitle">%1$d local tracks • %2$d albums</string>
-    <string name="mix_discover">Discover Mix</string>
-    <string name="mix_replay">Replay Mix</string>
-    <string name="mix_fresh">Fresh Additions</string>
-    <string name="mix_era_2020">2020s Mix</string>
-    <string name="mix_era_2010">2010s Mix</string>
-    <string name="mix_era_2000">2000s Mix</string>
-    <string name="mix_classics">Classics Mix</string>
-    <string name="mix_name_format">%1$s Mix</string>
-
-    <!-- Profile -->
-    <string name="profile_edit_title">Edit Profile</string>
-    <string name="profile_change_photo_desc">Change photo</string>
-    <string name="profile_reset_photo">Reset photo</string>
-    <string name="profile_display_name_label">Display Name</string>
-    <string name="profile_desc">Profile picture</string>
-    <string name="profile_change_banner">Change banner</string>
-    <string name="profile_reset_banner">Reset banner</string>
 
     <!-- Search -->
     <string name="search_hint">Search library…</string>
@@ -215,13 +128,14 @@
     <string name="search_history_clear">Clear all</string>
     <string name="search_history_remove_desc">Remove %1$s</string>
 
-    <!-- Sort, Filter & Buckets -->
-    <string name="label_genre">Genre</string>
-    <string name="label_year">Year</string>
-    <string name="year_sort_asc">Ascending</string>
-    <string name="year_sort_desc">Descending</string>
-    <string name="unknown_genre">Unknown Genre</string>
-    <string name="unknown_year">Unknown Year</string>
+    <!-- Sort & Filter -->
+    <string name="last_added_filter_desc">Filter by date added</string>
+    <string name="last_added_filter_1_week">1 week</string>
+    <string name="last_added_filter_1_month">1 month</string>
+    <string name="last_added_filter_3_months">3 months</string>
+    <string name="last_added_filter_6_months">6 months</string>
+    <string name="last_added_filter_1_year">1 year</string>
+    <string name="last_added_filter_all_time">All time</string>
     <string name="sort_action">Sort</string>
     <string name="sort_title">Title</string>
     <string name="sort_album">Album</string>
@@ -238,6 +152,8 @@
     <string name="filter_format">File format</string>
     <string name="filter_apply">Apply</string>
     <string name="filter_clear">Clear</string>
+
+    <!-- List Grouping & Category Jump -->
     <string name="bucket_today">Today</string>
     <string name="bucket_yesterday">Yesterday</string>
     <string name="bucket_this_week">This Week</string>
@@ -256,7 +172,14 @@
     <string name="count_11_20">11–20 songs</string>
     <string name="count_21_plus">21+ songs</string>
 
-    <!-- Counts & Metadata Formats -->
+    <!-- Metadata Labels & Fallbacks -->
+    <string name="label_genre">Genre</string>
+    <string name="label_year">Year</string>
+    <string name="unknown_genre">Unknown Genre</string>
+    <string name="unknown_year">Unknown Year</string>
+
+    <!-- Counts & Formats -->
+    <string name="plays_count_format">%1$d plays</string>
     <string name="selected_count_format">%1$d selected</string>
     <string name="playlist_songs_duration_format">%1$d Songs • %2$s</string>
     <string name="songs_count_format">%1$d Songs</string>
@@ -270,14 +193,94 @@
     <string name="expand_songs_list_desc">Expand songs list</string>
     <string name="collapse_songs_list_desc">Collapse songs list</string>
 
-    <!-- Selection, Pin & Favorites -->
+    <!-- Home: Header & Greeting -->
+    <string name="greeting_morning">Good morning,</string>
+    <string name="greeting_afternoon">Good afternoon,</string>
+    <string name="greeting_evening">Good evening,</string>
+    <string name="greeting_night">Good night,</string>
+    <string name="default_user_name">Buddy</string>
+    <string name="cd_edit_home">Edit Home</string>
+    <string name="home_section_greeting">Greeting</string>
+
+    <!-- Home: Shortcuts -->
+    <string name="home_shortcuts">Shortcuts</string>
+    <string name="home_qs_history">History</string>
+    <string name="home_qs_no_history">No history</string>
+    <string name="home_qs_played_format">%1$d played</string>
+    <string name="home_qs_history_subtitle_format">%1$d recently played tracks</string>
+    <string name="home_qs_last_added">Last added</string>
+    <string name="home_qs_last_added_subtitle">Recently added to your library</string>
+    <string name="home_qs_empty">Empty</string>
+    <string name="home_qs_tracks_format">%1$d tracks</string>
+    <string name="home_qs_most_played">Most played</string>
+    <string name="home_qs_most_played_subtitle">Your top rotation tracks</string>
+    <string name="home_qs_shuffle_all">Shuffle</string>
+    <string name="home_qs_listening_stats">Listening Stats</string>
+    <string name="cd_bit_perfect">Bit-Perfect</string>
+    <string name="cd_open_lyrics">Lyrics</string>
+
+    <!-- Home: Pinned & Favorites -->
+    <string name="home_pinned_favorites">Pinned &amp; favorites</string>
+    <string name="pinned_section_title">Pinned</string>
+    <string name="favorites_section_title">Favorite</string>
+    <string name="pinned_empty_desc">No pinned yet</string>
+    <string name="favorites_empty_desc">No favorite song yet</string>
+    <string name="pinned_item_count">%1$d item</string>
+
+    <!-- Home: Suggestions, Mixes & Top Lists -->
+    <string name="home_suggestions">Suggestions</string>
+    <string name="home_no_suggestions">No suggestions available yet</string>
+    <string name="home_refresh_suggestions">Refresh suggestions</string>
+    <string name="home_top_artists">Top artists</string>
+    <string name="home_top_albums">Top albums</string>
+    <string name="home_mixes_for_you">Mixes for you</string>
+    <string name="home_no_music">No music found yet</string>
+    <string name="home_no_tracks">No tracks available</string>
+    <string name="plays_songs_format">%1$d plays • %2$d songs</string>
+    <string name="album_artist_plays_format">%1$s • %2$d plays</string>
+    <string name="mix_artist_subtitle">%1$d local tracks • %2$d albums</string>
+    <string name="mix_discover">Discover Mix</string>
+    <string name="mix_replay">Replay Mix</string>
+    <string name="mix_fresh">Fresh Additions</string>
+    <string name="mix_era_2020">2020s Mix</string>
+    <string name="mix_era_2010">2010s Mix</string>
+    <string name="mix_era_2000">2000s Mix</string>
+    <string name="mix_classics">Classics Mix</string>
+    <string name="mix_name_format">%1$s Mix</string>
+
+    <!-- History -->
+    <string name="history_clear_title">Clear history?</string>
+    <string name="history_clear_message">All songs will be removed from your listening history. Files are not deleted.</string>
+
+    <!-- Listening Stats -->
+    <string name="stats_screen_title">Listening Stats</string>
+    <string name="stats_total_plays">Total Plays</string>
+    <string name="stats_listened_duration_format">%1$s listened</string>
+    <string name="duration_with_hours_unit">%1$s hours</string>
+    <string name="duration_with_minutes_unit">%1$s minutes</string>
+    <string name="stats_total_tracks">Library Tracks</string>
+    <string name="stats_unique_artists">Artists</string>
+    <string name="stats_unique_albums">Albums</string>
+    <string name="stats_audio_formats">Audio Formats</string>
+
+    <!-- Profile -->
+    <string name="profile_edit_title">Edit Profile</string>
+    <string name="profile_change_photo_desc">Change photo</string>
+    <string name="profile_reset_photo">Reset photo</string>
+    <string name="profile_display_name_label">Display Name</string>
+    <string name="profile_desc">Profile picture</string>
+    <string name="profile_change_banner">Change banner</string>
+    <string name="profile_reset_banner">Reset banner</string>
+
+    <!-- Selection -->
     <string name="select_action">Select</string>
     <string name="select_all_action">Select All</string>
     <string name="deselect_action">Deselect</string>
     <string name="unselect_all_action">Unselect All</string>
     <string name="selection_slide_up_hint">Slide up for options</string>
     <string name="selection_tap_hint">Tap items to select</string>
-    <string name="locate_current_song_desc">Locate current playing song</string>
+
+    <!-- Pin & Favorite Actions -->
     <string name="pin_to_home_action">Pin to Home</string>
     <string name="unpin_from_home_action">Unpin from Home</string>
     <string name="unpin_action">Unpin</string>
@@ -294,7 +297,8 @@
     <string name="unfavorite_confirm_title">Remove from favorites?</string>
     <string name="unfavorite_confirm_message">%1$d songs will be removed from favorites.</string>
 
-    <!-- Playback, Queue & Sleep Timer -->
+    <!-- Song Actions & Delete -->
+    <string name="toast_need_all_files_access">Enable access to all files, then delete again</string>
     <string name="play_action">Play</string>
     <string name="play_all_action">Play All</string>
     <string name="shuffle_action">Shuffle</string>
@@ -303,16 +307,22 @@
     <string name="add_to_queue_action">Add to Queue</string>
     <string name="toast_playing_next">Playing next</string>
     <string name="toast_added_to_queue">Added to queue</string>
+    <string name="delete_from_device_action">Delete</string>
+    <string name="toast_songs_deleted">%1$d song(s) deleted</string>
+    <string name="delete_confirm_title">Delete from device?</string>
+    <string name="delete_confirm_message">This will permanently delete %1$d audio file(s) from your storage.</string>
+
+    <!-- Now Playing & Player Controls -->
+    <string name="locate_current_song_desc">Locate current playing song</string>
     <string name="now_playing">Now Playing</string>
     <string name="minimize_desc">Minimize</string>
     <string name="prev_desc">Previous</string>
     <string name="play_pause_desc">Play or Pause</string>
     <string name="next_desc">Next</string>
     <string name="repeat_desc">Repeat</string>
-    <string name="cd_bit_perfect">USB bit-perfect</string>
-    <string name="cd_open_lyrics">Open lyrics</string>
     <string name="lyrics_not_found">No lyrics found</string>
 
+    <!-- Queue -->
     <string name="queue_title">Queue</string>
     <string name="save_playlist">Save Playlist</string>
     <string name="save_queue_dialog_title">Save Queue as Playlist</string>
@@ -325,17 +335,12 @@
     <string name="queue_remove_title">Remove from queue?</string>
     <string name="queue_remove_message">Selected songs (%1$d) will be removed from the queue. Files are not deleted.</string>
 
+    <!-- Sleep Timer -->
     <string name="sleep_timer">Sleep Timer</string>
     <string name="sleep_timer_choose">Choose auto-stop duration</string>
     <string name="sleep_timer_remaining">Active: %1$s remaining</string>
     <string name="sleep_timer_finish_last_song">Finish last song</string>
     <string name="minutes_format">%1$d min</string>
-
-    <!-- Delete -->
-    <string name="delete_from_device_action">Delete</string>
-    <string name="toast_songs_deleted">%1$d song(s) deleted</string>
-    <string name="delete_confirm_title">Delete from device?</string>
-    <string name="delete_confirm_message">This will permanently delete %1$d audio file(s) from your storage.</string>
 
     <!-- Playlists -->
     <string name="add_to_playlist_action">Add to Playlist</string>
@@ -390,7 +395,7 @@
     <string name="playlist_cover_remove">Remove custom cover</string>
     <string name="playlist_cover_pick">Choose cover from gallery</string>
 
-    <!-- Folders & Artist Photo -->
+    <!-- Folders -->
     <string name="folder_name_label">Folder name</string>
     <string name="folder_name_invalid_chars">Can\'t contain \\ / : * ? \" &lt; &gt; | or be . / ..</string>
     <string name="folder_name_exists">A folder with this name already exists</string>
@@ -399,6 +404,8 @@
     <string name="folder_renamed">Folder renamed to \"%1$s\"</string>
     <string name="folder_rename_no_access">Allow All files access to rename folders</string>
     <string name="folder_rename_failed">Couldn\'t rename the folder</string>
+
+    <!-- Artist Photo -->
     <string name="artist_photo_close">Close</string>
     <string name="artist_photo_save">Save photo</string>
     <string name="artist_photo_saved">Photo saved to Pictures/MusicPlayer</string>
@@ -454,6 +461,8 @@
     <string name="tag_rename_artist_title">Artist - Title</string>
     <string name="tag_rename_title_artist">Title - Artist</string>
     <string name="tag_rename_failed">Could not rename %1$d file(s)</string>
+
+    <!-- Tag Editor: Cover -->
     <string name="tag_cover_loading">Loading full-resolution cover…</string>
     <string name="tag_cover_unavailable">Cover could not be loaded</string>
     <string name="tag_cover_download">Download cover</string>
@@ -463,7 +472,7 @@
     <string name="tag_cover_info">%1$d × %2$d • %3$s</string>
     <string name="cd_edit_cover">Edit cover</string>
 
-    <!-- Tag Field Names -->
+    <!-- Tag Editor: Field Names -->
     <string name="tag_key_comment_desc">Comment (%1$s)</string>
     <string name="tag_key_url_desc">URL (%1$s)</string>
     <string name="tag_key_title">Title</string>
@@ -514,35 +523,30 @@
     <string name="tag_key_description">Description</string>
     <string name="tag_key_longdescription">Long description</string>
 
-    <!-- Equalizer -->
-    <string name="equalizer_title">Equalizer</string>
-    <string name="eq_screen_title">Equalizer</string>
-    <string name="eq_locked_status">Unavailable • USB bit-perfect active</string>
-    <string name="eq_status_format">%1$s • %2$s</string>
-    <string name="eq_state_active">Active</string>
-    <string name="eq_state_bypassed">Bypassed</string>
-    <string name="eq_reset_flat_desc">Reset Flat</string>
-    <string name="eq_double_tap_hint">Double-tap band to zero</string>
-    <string name="eq_presets_title">Presets</string>
-    <string name="eq_preamp_gain">Preamp Gain</string>
-    <string name="eq_unavailable_bit_perfect">Unavailable while USB bit-perfect is active</string>
-    <string name="eq_status_bypassed_bit_perfect">Bypassed (Bit-Perfect)</string>
-    <string name="eq_status_on_format">On (%1$s)</string>
-    <string name="eq_status_off">Off</string>
-    <string name="setting_eq_enable_title">Enable Equalizer</string>
-    <string name="setting_eq_preset_format">Active preset: %1$s (Preamp %2$s dB)</string>
-    <string name="setting_eq_open_title">Open Equalizer</string>
-    <string name="setting_eq_open_desc">Adjust 31Hz – 16kHz bands, preamp gain, and presets</string>
-
-    <!-- Audio Info & Signal Path -->
-    <string name="detail_title">Audio info</string>
-    <string name="info_section_source">Source file</string>
-    <string name="info_section_processing">Processing</string>
-    <string name="info_section_output">Output</string>
+    <!-- Song Detail -->
     <string name="detail_section_metadata">Metadata &amp; Release</string>
     <string name="detail_section_release">Release information</string>
     <string name="detail_section_audio_file">Audio &amp; file info</string>
     <string name="detail_section_lyrics">Lyrics</string>
+    <string name="detail_label_album_artist">Album artist</string>
+    <string name="detail_label_track_disc">Track / Disc</string>
+    <string name="detail_label_composer">Composer</string>
+    <string name="detail_label_mime">MIME type</string>
+    <string name="detail_path_copied">File path copied</string>
+    <string name="detail_copy_path">Copy path</string>
+    <string name="detail_path_clip_label">File path</string>
+    <string name="detail_disc_track">Disc %1$d • #%2$d</string>
+    <string name="detail_disc_only">Disc %1$d</string>
+    <string name="detail_track_only">#%1$d</string>
+
+    <!-- Audio Info & Signal Path -->
+    <string name="eq_status_bypassed_bit_perfect">Bypassed (Bit-Perfect)</string>
+    <string name="eq_status_on_format">On (%1$s)</string>
+    <string name="eq_status_off">Off</string>
+    <string name="detail_title">Audio info</string>
+    <string name="info_section_source">Source file</string>
+    <string name="info_section_processing">Processing</string>
+    <string name="info_section_output">Output</string>
     <string name="detail_label_quality">Quality</string>
     <string name="detail_label_format">Format</string>
     <string name="detail_label_codec">Codec</string>
@@ -560,18 +564,8 @@
     <string name="detail_label_device">Device</string>
     <string name="detail_label_device_rates">Device sample rates</string>
     <string name="detail_label_device_formats">Device formats</string>
-    <string name="detail_label_album_artist">Album artist</string>
-    <string name="detail_label_track_disc">Track / Disc</string>
-    <string name="detail_label_composer">Composer</string>
-    <string name="detail_label_mime">MIME type</string>
     <string name="detail_label_dsd_output_mode">DSD Output Mode</string>
     <string name="detail_label_current_output">Current Output</string>
-    <string name="detail_path_copied">File path copied</string>
-    <string name="detail_copy_path">Copy path</string>
-    <string name="detail_path_clip_label">File path</string>
-    <string name="detail_disc_track">Disc %1$d • #%2$d</string>
-    <string name="detail_disc_only">Disc %1$d</string>
-    <string name="detail_track_only">#%1$d</string>
     <string name="audio_lossless">Lossless</string>
     <string name="audio_lossy">Lossy</string>
     <string name="audio_mono">Mono</string>
@@ -587,20 +581,30 @@
     <string name="signal_system_mixer">System mixer</string>
     <string name="signal_usb_direct_dsd_pcm">USB Direct • DSD → PCM Conversion</string>
     <string name="signal_system_mixer_dsd_pcm">System Mixer • DSD → PCM</string>
-    <string name="bp_reason_system_mixer">System mixer</string>
-    <string name="bp_reason_usb_mixer">USB audio output (system mixer)</string>
-    <string name="bp_reason_no_dac">Default audio path (no USB DAC detected)</string>
-    <string name="bp_reason_permission">USB permission needed</string>
-    <string name="bp_reason_switching">Switching to USB driver…</string>
-    <string name="bp_reason_active">USB Bit-Perfect (native driver)</string>
-    <string name="bp_reason_ready">USB driver ready • waiting for playback</string>
     <string name="decoder_software">Software</string>
     <string name="decoder_hardware">Hardware</string>
     <string name="decoder_format">%1$s • %2$s</string>
     <string name="decoder_builtin">Media3 Built-in Decoder</string>
     <string name="decoder_libflac">Media3 libFLAC • Software</string>
 
-    <!-- Settings -->
+    <!-- Equalizer -->
+    <string name="equalizer_title">Equalizer</string>
+    <string name="eq_screen_title">Equalizer</string>
+    <string name="eq_locked_status">Unavailable • USB bit-perfect active</string>
+    <string name="eq_status_format">%1$s • %2$s</string>
+    <string name="eq_state_active">Active</string>
+    <string name="eq_state_bypassed">Bypassed</string>
+    <string name="eq_reset_flat_desc">Reset Flat</string>
+    <string name="eq_double_tap_hint">Double-tap band to zero</string>
+    <string name="eq_presets_title">Presets</string>
+    <string name="eq_preamp_gain">Preamp Gain</string>
+    <string name="eq_unavailable_bit_perfect">Unavailable while USB bit-perfect is active</string>
+    <string name="setting_eq_enable_title">Enable Equalizer</string>
+    <string name="setting_eq_preset_format">Active preset: %1$s (Preamp %2$s dB)</string>
+    <string name="setting_eq_open_title">Open Equalizer</string>
+    <string name="setting_eq_open_desc">Adjust 31Hz – 16kHz bands, preamp gain, and presets</string>
+
+    <!-- Settings: Categories -->
     <string name="settings_title">Settings</string>
     <string name="settings_category_backup">Backup &amp; Restore</string>
     <string name="settings_category_backup_summary">Choose what to back up, or restore your data</string>
@@ -617,6 +621,30 @@
     <string name="settings_category_about">About</string>
     <string name="settings_category_about_summary">App info, updates, credits and licenses</string>
 
+    <!-- Settings: Appearance -->
+    <string name="setting_cover_theme_title">Cover art theme</string>
+    <string name="setting_cover_theme_desc">App colors follow the cover art of the playing song and change with every track. Turn off to use Material You (system palette).</string>
+    <string name="setting_blur_title">Blur effects</string>
+    <string name="setting_blur_desc">Turn off to disable every blur effect and cover-art background. System theme colors are used instead, which is lighter on low-end devices.</string>
+    <string name="setting_app_icon_title">App icon and name</string>
+    <string name="setting_app_icon_desc">Choose how the app appears on your home screen</string>
+    <string name="setting_miniplayer_visibility_title">Miniplayer visibility</string>
+    <string name="setting_miniplayer_visibility_desc">Choose where the miniplayer appears</string>
+    <string name="setting_miniplayer_visibility_root">Root only</string>
+    <string name="setting_miniplayer_visibility_all">All screens</string>
+
+    <!-- Settings: Library -->
+    <string name="setting_library_tabs_title">Library tabs</string>
+    <string name="setting_library_tabs_desc">Choose which tabs appear in Library</string>
+
+    <!-- Settings: Playback & USB Audio -->
+    <string name="bp_reason_system_mixer">System mixer</string>
+    <string name="bp_reason_usb_mixer">USB audio output (system mixer)</string>
+    <string name="bp_reason_no_dac">Default audio path (no USB DAC detected)</string>
+    <string name="bp_reason_permission">USB permission needed</string>
+    <string name="bp_reason_switching">Switching to USB driver…</string>
+    <string name="bp_reason_active">USB Bit-Perfect (native driver)</string>
+    <string name="bp_reason_ready">USB driver ready • waiting for playback</string>
     <string name="setting_replay_gain_title">ReplayGain</string>
     <string name="setting_replay_gain_desc">Even out loudness using the gain tags in your files</string>
     <string name="setting_replay_gain_bit_perfect">Not applied while bit-perfect is active</string>
@@ -633,30 +661,7 @@
     <string name="setting_dac_volume_no_dac">Available when a USB DAC is active</string>
     <string name="setting_dac_volume_warning">Caution: before setting this high, turn down the volume on your DAC first. If your DAC has no volume control, be careful: it can damage your hearing or earphones.</string>
 
-    <string name="setting_cover_theme_title">Cover art theme</string>
-    <string name="setting_cover_theme_desc">App colors follow the cover art of the playing song and change with every track. Turn off to use Material You (system palette).</string>
-    <string name="setting_blur_title">Blur effects</string>
-    <string name="setting_blur_desc">Turn off to disable every blur effect and cover-art background. System theme colors are used instead, which is lighter on low-end devices.</string>
-    <string name="setting_app_icon_title">App icon and name</string>
-    <string name="setting_app_icon_desc">Choose how the app appears on your home screen</string>
-    <string name="setting_miniplayer_visibility_title">Miniplayer visibility</string>
-    <string name="setting_miniplayer_visibility_desc">Choose where the miniplayer appears</string>
-    <string name="setting_miniplayer_visibility_root">Root only</string>
-    <string name="setting_miniplayer_visibility_all">All screens</string>
-    <string name="setting_library_tabs_title">Library tabs</string>
-    <string name="setting_library_tabs_desc">Choose which tabs appear in Library</string>
-
-    <string name="setting_all_files_title">All files access</string>
-    <string name="setting_all_files_desc">Needed to find DSF, AIFF, and APE files that Android does not index. Tap to open system settings.</string>
-    <string name="setting_all_files_granted">Granted</string>
-    <string name="setting_all_files_not_granted">Not granted</string>
-    <string name="setting_permission_audio_title">Music and audio</string>
-    <string name="setting_permission_audio_desc">Needed to read the songs on this device.</string>
-    <string name="setting_permission_notification_title">Notifications</string>
-    <string name="setting_permission_notification_desc">Shows playback controls in the notification.</string>
-    <string name="setting_permission_install_title">Install unknown apps</string>
-    <string name="setting_permission_install_desc">Needed to install app updates</string>
-
+    <!-- Settings: Lyrics Screen -->
     <string name="settings_section_lyrics">Lyrics Screen</string>
     <string name="setting_lyric_size_title">Lyric Text Size</string>
     <string name="setting_lyric_align_title">Text Alignment</string>
@@ -669,6 +674,7 @@
     <string name="setting_lyric_controls_title">Playback controls on lyrics</string>
     <string name="setting_lyric_controls_desc">Show previous, play/pause and next buttons on the lyrics screen.</string>
 
+    <!-- Settings: Gestures -->
     <string name="setting_miniplayer_swipe_title">Miniplayer Swipe Gesture</string>
     <string name="setting_miniplayer_swipe_desc">Swipe left or right on miniplayer to skip to next or previous song</string>
     <string name="setting_cover_swipe_title">Now Playing Cover Swipe</string>
@@ -676,13 +682,25 @@
     <string name="setting_cover_swipe_lyrics_eq">Lyrics &amp; EQ</string>
     <string name="setting_cover_swipe_track">Next / Prev Song</string>
 
+    <!-- Settings: Permissions -->
+    <string name="setting_all_files_title">All files access</string>
+    <string name="setting_all_files_desc">Needed to find DSF, AIFF, and APE files that Android does not index. Tap to open system settings.</string>
+    <string name="setting_all_files_granted">Granted</string>
+    <string name="setting_all_files_not_granted">Not granted</string>
+    <string name="setting_permission_audio_title">Music and audio</string>
+    <string name="setting_permission_audio_desc">Needed to read the songs on this device.</string>
+    <string name="setting_permission_notification_title">Notifications</string>
+    <string name="setting_permission_notification_desc">Shows playback controls in the notification.</string>
+    <string name="setting_permission_install_title">Install unknown apps</string>
+    <string name="setting_permission_install_desc">Needed to install app updates</string>
+
     <!-- Backup & Restore -->
     <string name="settings_backup_restore_title">Backup &amp; Restore</string>
     <string name="settings_backup_restore_desc">Back up the data you choose to a ZIP file, or restore it.</string>
     <string name="backup_action">Backup</string>
     <string name="restore_action">Restore</string>
     <string name="restore_confirm_title">Restore Backup?</string>
-    <string name="restore_confirm_message">Current settings, pinned items, favorites, playlists, and playlist progress will be updated from the selected backup file.</string>
+    <string name="restore_confirm_message">Data included in the selected backup file will update your current settings, library, playback state, and profile.</string>
     <string name="restore_success">Backup restored successfully.</string>
     <string name="backup_success_msg">Backup saved successfully.</string>
     <string name="backup_failed_msg">Failed to save backup.</string>
@@ -693,11 +711,13 @@
     <string name="backup_error_unsupported_version">Unsupported backup version (%1$d).</string>
     <string name="backup_options_title">What to back up</string>
     <string name="backup_cat_settings">Settings</string>
-    <string name="backup_cat_settings_desc">Appearance toggles, gestures, lyrics, equalizer, and DAC volume</string>
+    <string name="backup_cat_settings_desc">Appearance toggles, app icon and name, gestures, lyrics, equalizer, ReplayGain, DAC volume, and library scan filters</string>
     <string name="backup_cat_appearance">Layout &amp; view</string>
-    <string name="backup_cat_appearance_desc">Home layout, sort order, filters, and grid or list view</string>
+    <string name="backup_cat_appearance_desc">Home layout, sort order, filters, grid or list view, storage filter, and last opened tab</string>
     <string name="backup_cat_library">Library</string>
     <string name="backup_cat_library_desc">Playlists and covers, progress, pinned items, favorites, play counts, and history</string>
+    <string name="backup_cat_playback">Playback state</string>
+    <string name="backup_cat_playback_desc">Queue, current song, position, shuffle, and repeat</string>
     <string name="backup_cat_artists">Artist data</string>
     <string name="backup_cat_profile">Your space</string>
     <string name="backup_cat_profile_desc">Name, profile photo, and banner</string>
@@ -714,18 +734,19 @@
     <string name="widget_save">Save widget</string>
     <string name="widget_default_artist">Play some music</string>
 
-    <!-- About & Updates -->
+    <!-- Media Notification -->
+    <string name="media_action_favorite">Favorite</string>
+    <string name="media_action_mode">Repeat / shuffle</string>
+
+    <!-- About -->
     <string name="about_tagline">PLUG in your DAC &amp; PLAY!</string>
     <string name="about_thanks">Special thanks</string>
     <string name="about_library">Library used</string>
     <string name="about_third_party">Third party sources</string>
     <string name="about_mentions">Honorable mentions</string>
-    <string name="about_app">App</string>
-    <string name="about_version">Version</string>
     <string name="about_license">License</string>
     <string name="about_notices">Third-party notices</string>
     <string name="about_notices_desc">Open source components and their licenses</string>
-    <string name="about_close">Close</string>
     <string name="about_desc_decent_player">For bit-perfect and USB exclusive driver</string>
     <string name="about_desc_jellyfin_media">Media3 audio decoder extension</string>
     <string name="about_desc_ffmpeg">Audio format decoding and processing</string>
@@ -738,9 +759,9 @@
     <string name="about_desc_mornye">Detail screen, animation and components inspiration</string>
     <string name="about_desc_pixelplayer">Library page, button and components inspiration</string>
 
+    <!-- App Updates -->
     <string name="update_changelog">What\'s new</string>
-    <string name="update_check">Check for updates</string>
-    <string name="update_desc">Downloads releases from GitHub</string>
+    <string name="update_check">Check updates</string>
     <string name="update_checking">Checking…</string>
     <string name="update_downloading">Downloading…</string>
     <string name="update_latest">You are on the latest version</string>

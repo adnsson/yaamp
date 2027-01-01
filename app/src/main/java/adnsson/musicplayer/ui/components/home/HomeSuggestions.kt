@@ -32,7 +32,7 @@ internal fun rememberHomeSuggestions(songs: List<Song>): HomeSuggestions {
     var refreshSpin by remember { mutableFloatStateOf(0f) }
     val refreshRotation = animateFloatAsState(
         targetValue = refreshSpin,
-        animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMediumLow),
+        animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessVeryLow),
         label = "suggestions_refresh_spin"
     )
 

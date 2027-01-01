@@ -68,7 +68,7 @@ internal fun HomeShortcutsSection(
 
             Column(
                 modifier = Modifier.padding(horizontal = Dimens.Space16, vertical = Dimens.Space2),
-                verticalArrangement = Arrangement.spacedBy(Dimens.Space10)
+                verticalArrangement = Arrangement.spacedBy(Dimens.Space8)
             ) {
                 CoupledQsRow(
                     leftEnabled = historySongs.isNotEmpty(),

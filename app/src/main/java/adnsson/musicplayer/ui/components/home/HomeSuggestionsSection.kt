@@ -5,17 +5,6 @@ import adnsson.musicplayer.model.Song
 import adnsson.musicplayer.ui.components.feedback.ScallopEmptyStateBadge
 import adnsson.musicplayer.ui.components.home.HomeEditableSection
 import adnsson.musicplayer.ui.theme.Dimens
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -76,47 +65,15 @@ internal fun HomeSuggestionsSection(
             }
         ) {
             if (suggestions.isNotEmpty()) {
-                AnimatedContent(
-                    targetState = suggestionsState,
-                    contentKey = { it.first },
-                    transitionSpec = {
-                        (fadeIn(
-                            animationSpec = tween(
-                                durationMillis = 220,
-                                easing = FastOutSlowInEasing
-                            )
-                        ) + scaleIn(
-                            initialScale = 0.94f,
-                            animationSpec = spring(
-                                dampingRatio = 0.72f,
-                                stiffness = Spring.StiffnessMediumLow
-                            )
-                        )).togetherWith(
-                            fadeOut(
-                                animationSpec = tween(
-                                    durationMillis = 150,
-                                    easing = FastOutSlowInEasing
-                                )
-                            ) + scaleOut(
-                                targetScale = 0.96f,
-                                animationSpec = tween(
-                                    durationMillis = 150,
-                                    easing = FastOutSlowInEasing
-                                )
-                            )
-                        ).using(SizeTransform(clip = false))
-                    },
-                    label = "suggestions_refresh_transition"
-                ) { (_, slotsForBatch, songsForBatch) ->
-                    BentoSuggestionsGrid5x5(
-                        songs = songsForBatch,
-                        slots = slotsForBatch,
-                        onSongClick = { idx -> onPlaySongs(songsForBatch, idx) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Dimens.Space16)
-                    )
-                }
+                ShufflingBentoGrid(
+                    batchId = suggestionsState.first,
+                    slots = suggestionsState.second,
+                    songs = suggestions,
+                    onSongClick = { idx -> onPlaySongs(suggestions, idx) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Dimens.Space16)
+                )
             } else if (historySongs.isNotEmpty() || mostPlayedSongs.isNotEmpty() || lastAddedSongs.isNotEmpty()) {
                 val fallbackSuggestions = remember(historySongs, mostPlayedSongs, lastAddedSongs) {
                     (historySongs + mostPlayedSongs + lastAddedSongs)

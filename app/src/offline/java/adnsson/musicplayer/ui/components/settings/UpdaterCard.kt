@@ -1,9 +1,9 @@
 package adnsson.musicplayer.ui.components.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 
 internal const val hasOnlineServices = false
 
-/** Versi offline tidak punya akses internet, jadi tanpa updater. */
 @Composable
-internal fun UpdaterCard() = Unit
+internal fun UpdaterIconButton(modifier: Modifier = Modifier) = Unit

@@ -4,29 +4,28 @@ import adnsson.musicplayer.R
 import adnsson.musicplayer.model.AlbumGroup
 import adnsson.musicplayer.model.HomeTopLists
 import adnsson.musicplayer.model.Song
-import adnsson.musicplayer.ui.components.buttons.TopBarActionButton
 import adnsson.musicplayer.ui.components.home.ExpressiveSectionHeader
 import adnsson.musicplayer.ui.components.library.SongPreferenceCard
+import adnsson.musicplayer.ui.components.settings.ArcTopAppBar
 import adnsson.musicplayer.ui.components.stats.StatMetricCard
 import adnsson.musicplayer.ui.components.stats.StatsGroupedEntityCard
 import adnsson.musicplayer.ui.components.stats.StatsPlayCountBadge
 import adnsson.musicplayer.ui.theme.Dimens
 import adnsson.musicplayer.util.formatDuration
 import adnsson.musicplayer.util.groupPositionFor
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -117,33 +116,17 @@ fun ListeningStatsFullscreenOverlay(
     val topArtistsPreview = remember(topLists.artists) { topLists.artists.take(5) }
     val topAlbumsPreview = remember(topLists.albums) { topLists.albums.take(5) }
 
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface),
-        containerColor = MaterialTheme.colorScheme.surface,
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.stats_screen_title),
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    Box(modifier = Modifier.padding(start = Dimens.Space12, end = Dimens.Space8)) {
-                        TopBarActionButton(
-                            icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.back_desc),
-                            onClick = onClose,
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
+            ArcTopAppBar(
+                title = stringResource(R.string.stats_screen_title),
+                onBack = onClose,
+                scrollBehavior = scrollBehavior
             )
         }
     ) { innerPadding ->
@@ -152,10 +135,12 @@ fun ListeningStatsFullscreenOverlay(
 
         LazyColumn(
             contentPadding = PaddingValues(
-                top = innerPadding.calculateTopPadding() + Dimens.Space8,
+                top = Dimens.Space8,
                 bottom = bottomClearance
             ),
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = innerPadding.calculateTopPadding())
         ) {
             item(key = "stats_overview") {
                 Column(

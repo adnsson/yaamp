@@ -1,5 +1,6 @@
 package adnsson.musicplayer.ui.screens.player
 
+import adnsson.musicplayer.ui.components.player.LocalSeekPlayer
 import adnsson.musicplayer.R
 import androidx.compose.ui.Alignment
 import adnsson.musicplayer.ui.components.lyrics.LyricsTransportControls
@@ -71,6 +72,7 @@ fun LyricsScreen(
     val view = LocalView.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val player = LocalSeekPlayer.current
 
     var visibleLyricLines by remember(song.id) { mutableStateOf(lyricLines) }
     LaunchedEffect(lyricLines) {
@@ -123,7 +125,8 @@ fun LyricsScreen(
         scope.launch {
             savingTag = true
             visibleLyricLines = selected.parsedLines
-            val saved = withContext(Dispatchers.IO) { saveLyricsToTag(context, song, selected.raw) }
+            val write = suspend { withContext(Dispatchers.IO) { saveLyricsToTag(context, song, selected.raw) } }
+            val saved = player?.withFilesReleased(setOf(song.id), write) ?: write()
             savingTag = false
             previewCandidate = null
             showOnlineLyrics = false

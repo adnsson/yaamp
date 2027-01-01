@@ -1,5 +1,6 @@
 package adnsson.musicplayer.ui.overlays
 
+import adnsson.musicplayer.ui.components.player.LocalSeekPlayer
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
@@ -119,6 +120,7 @@ private fun TagEditorContent(
     val context = LocalContext.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
+    val player = LocalSeekPlayer.current
     val isBatch = songs.size > 1
     val primary = songs.first()
     val songsKey = remember(songs) { songs.joinToString(",") { "${it.id}:${it.filePath}" } }
@@ -204,11 +206,14 @@ private fun TagEditorContent(
                 closeOverlay()
                 return@launch
             }
-            val statuses = withContext(Dispatchers.IO) {
-                songs.map { s ->
-                    repository?.writeSongTags(s, changes, artworkPayload) ?: TagSaveStatus.FAILED
+            val write = suspend {
+                withContext(Dispatchers.IO) {
+                    songs.map { s ->
+                        repository?.writeSongTags(s, changes, artworkPayload) ?: TagSaveStatus.FAILED
+                    }
                 }
             }
+            val statuses = player?.withFilesReleased(songs.map { it.id }.toSet(), write) ?: write()
             val renameFailures = if (renameAfterSave) {
     withContext(Dispatchers.IO) {
         songs.zip(statuses).count { (song, status) ->

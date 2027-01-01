@@ -6,6 +6,12 @@ import adnsson.musicplayer.state.PLAY_COUNT_PREFS
 import adnsson.musicplayer.data.prefs.ViewPreferences
 import adnsson.musicplayer.data.prefs.PrefKeys
 import adnsson.musicplayer.R
+import adnsson.musicplayer.app.readActiveTabs
+import adnsson.musicplayer.app.restoreActiveTabs
+import adnsson.musicplayer.data.storage.StorageKind
+import adnsson.musicplayer.model.ScanFilter
+import adnsson.musicplayer.player.PlayerController
+import adnsson.musicplayer.util.LauncherIcon
 import adnsson.musicplayer.data.playlist.PlaylistDao
 import adnsson.musicplayer.data.repository.FlavorArtistData
 import adnsson.musicplayer.model.HomePinKey
@@ -105,6 +111,8 @@ object BackupRestoreManager {
     private const val ENTRY_COVER_PREFIX = "playlist_covers/"
     private val COVER_ENTRY_REGEX = Regex("playlist_covers/\\d{1,6}")
     private const val EQ_PREFS_NAME = "equalizer_settings"
+    private const val REPLAY_GAIN_PREFS_NAME = "replay_gain"
+    private const val SESSION_PREFS_NAME = "player_last_session"
     private val SEARCH_HISTORY_KEYS = setOf("search_history", "search_history_entries")
     private const val ENTRY_ARTIST_PREFIX = "artist_photos/"
     private val ARTIST_ENTRY_REGEX = Regex("artist_photos/\\d{1,6}")
@@ -116,7 +124,7 @@ object BackupRestoreManager {
 
     fun defaultFileName(): String {
         val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
-        return "adnsson_music_backup_$stamp.zip"
+        return "yaamp-$stamp.zip"
     }
 
     suspend fun exportToUri(
@@ -172,12 +180,21 @@ object BackupRestoreManager {
                     put("settings", encodeSettings(appSettings))
                     put("dacVolumes", encodeDacVolumes(context))
                     put("equalizer", PrefsBackup.dump(context, EQ_PREFS_NAME))
+                    put("replayGain", PrefsBackup.dump(context, REPLAY_GAIN_PREFS_NAME))
+                    put("scanFilter", JSONObject().apply {
+                        put("excludedFolders", JSONArray(appSettings.scanFilter.excludedFolders.toList()))
+                        put("minDurationSec", appSettings.scanFilter.minDurationSec)
+                    })
+                    put("launcherIcon", LauncherIcon.current(context).name)
                 }
 
                 if (BackupCategory.APPEARANCE in categories) {
                     put("appearance", JSONObject().apply {
                         put("visibleHomeSections", JSONArray(appSettings.visibleHomeSections.map { it.name }))
                         put("viewPrefs", PrefsBackup.dump(context, ViewPreferences.FILE))
+                        // String kosong berarti semua penyimpanan.
+                        put("libraryStorage", appSettings.libraryStorage?.name.orEmpty())
+                        put("activeTabs", readActiveTabs(context))
                     })
                 }
 
@@ -195,6 +212,10 @@ object BackupRestoreManager {
                     put("playlists", encodePlaylists(playlists, songsById, playlistCovers.mapValues { it.value.first }))
                     put("playStats", encodePlayStats(context, songsById))
                     put("searchHistory", PrefsBackup.dump(context, PrefKeys.FILE) { it in SEARCH_HISTORY_KEYS })
+                }
+
+                if (BackupCategory.PLAYBACK in categories) {
+                    put("playback", encodePlayback(context, songsById))
                 }
 
                 if (BackupCategory.ARTISTS in categories) {
@@ -255,7 +276,8 @@ object BackupRestoreManager {
         appSettings: AppSettings,
         playlistDao: PlaylistDao,
         allSongs: List<Song>,
-        songsById: Map<Long, Song>
+        songsById: Map<Long, Song>,
+        stopPlayback: () -> Unit
     ): Result<RestoreReport> = withContext(Dispatchers.IO) {
         runCatching {
             val rawInput = context.contentResolver.openInputStream(sourceUri)
@@ -440,6 +462,7 @@ object BackupRestoreManager {
             }
             val appearance = root.optJSONObject("appearance")
             appearance?.optJSONObject("viewPrefs")?.let { PrefsBackup.restore(context, ViewPreferences.FILE, it) }
+            root.optJSONObject("replayGain")?.let { PrefsBackup.restore(context, REPLAY_GAIN_PREFS_NAME, it) }
 
             val settingsObj = root.optJSONObject("settings")
             val profile = root.optJSONObject("profile")
@@ -481,8 +504,29 @@ object BackupRestoreManager {
                     sleepFinishLastSong = settingsObj?.takeIf { it.has("sleepFinishLastSong") }?.optBoolean("sleepFinishLastSong")
                 )
 
+                root.optJSONObject("scanFilter")?.let { obj ->
+                    val folders = obj.optJSONArray("excludedFolders") ?: JSONArray()
+                    appSettings.updateScanFilter(
+                        ScanFilter(
+                            excludedFolders = (0 until folders.length()).map { folders.optString(it) }.toSet(),
+                            minDurationSec = obj.optInt("minDurationSec", 0).coerceAtLeast(0)
+                        )
+                    )
+                }
+                if (appearance?.has("libraryStorage") == true) {
+                    val name = appearance.optString("libraryStorage")
+                    appSettings.updateLibraryStorage(StorageKind.entries.find { it.name == name })
+                }
+                LauncherIcon.entries.find { it.name == root.optString("launcherIcon") }
+                    ?.takeIf { it != LauncherIcon.current(context) }
+                    ?.let { LauncherIcon.select(context, it) }
+                // Antrean lama dikosongkan dulu agar tidak menimpa sesi dari cadangan.
+                root.optJSONObject("playback")?.let { restorePlayback(context, it, matcher, stopPlayback) }
+
                 context.showToast(R.string.restore_success)
             }
+
+            appearance?.optJSONObject("activeTabs")?.let { restoreActiveTabs(context, it) }
 
             RestoreReport(
                 settingsRestored = settingsObj != null,
@@ -735,6 +779,43 @@ object BackupRestoreManager {
         val current = prefs.getString(KEY_RECENT_HISTORY, "").orEmpty().split(',').mapNotNull { it.toLongOrNull() }
         editor.putString(KEY_RECENT_HISTORY, (restored + current).distinct().take(MAX_HISTORY).joinToString(","))
         editor.apply()
+    }
+
+    private fun encodePlayback(context: Context, songsById: Map<Long, Song>): JSONObject {
+        val prefs = context.getSharedPreferences(SESSION_PREFS_NAME, Context.MODE_PRIVATE)
+        fun refs(key: String) = JSONArray().apply {
+            prefs.getString(key, "").orEmpty().split(',')
+                .mapNotNull { id -> id.toLongOrNull()?.let { songsById[it] } }
+                .forEach { put(SongRef.fromSong(it).toJson()) }
+        }
+        return JSONObject().apply {
+            songsById[prefs.getLong(PlayerController.KEY_SONG_ID, -1L)]
+                ?.let { put("currentTrack", SongRef.fromSong(it).toJson()) }
+            put("queue", refs(PlayerController.KEY_QUEUE_IDS))
+            put("originalQueue", refs(PlayerController.KEY_ORIGINAL_QUEUE_IDS))
+            put("positionMs", prefs.getLong(PlayerController.KEY_POSITION_MS, 0L))
+            put("shuffle", prefs.getBoolean(PlayerController.KEY_SHUFFLE, false))
+            put("repeatMode", prefs.getInt(PlayerController.KEY_REPEAT_MODE, 0))
+        }
+    }
+
+    private fun restorePlayback(context: Context, data: JSONObject, matcher: SongMatcher, stopPlayback: () -> Unit) {
+        val current = data.optJSONObject("currentTrack")?.let { matcher.resolve(SongRef.fromJson(it)) } ?: return
+        fun ids(key: String): String {
+            val arr = data.optJSONArray(key) ?: JSONArray()
+            return (0 until arr.length())
+                .mapNotNull { i -> arr.optJSONObject(i)?.let { matcher.resolve(SongRef.fromJson(it)) } }
+                .joinToString(",")
+        }
+        stopPlayback()
+        context.getSharedPreferences(SESSION_PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putLong(PlayerController.KEY_SONG_ID, current)
+            .putString(PlayerController.KEY_QUEUE_IDS, ids("queue"))
+            .putString(PlayerController.KEY_ORIGINAL_QUEUE_IDS, ids("originalQueue"))
+            .putLong(PlayerController.KEY_POSITION_MS, data.optLong("positionMs", 0L).coerceAtLeast(0L))
+            .putBoolean(PlayerController.KEY_SHUFFLE, data.optBoolean("shuffle", false))
+            .putInt(PlayerController.KEY_REPEAT_MODE, data.optInt("repeatMode", 0).coerceIn(0, 2))
+            .apply()
     }
 
     private fun saveRestoredCover(context: Context, bytes: ByteArray, index: Int): String? = runCatching {

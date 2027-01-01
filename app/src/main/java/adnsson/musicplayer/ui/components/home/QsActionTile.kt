@@ -32,7 +32,7 @@ fun QsActionTile(
 ) {
     val isPressed by interactionSource.collectIsPressedAsState()
     val cornerRadius by animateDpAsState(
-        targetValue = if (isPressed && enabled) Dimens.Space16 else Dimens.Space24,
+        targetValue = if (isPressed && enabled) Dimens.Space16 else Dimens.Space20,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMedium
@@ -65,22 +65,22 @@ fun QsActionTile(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = Dimens.Space12, end = Dimens.Space8),
+                .padding(start = Dimens.Space8, end = Dimens.Space8),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Dimens.Space10)
         ) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(Dimens.Space16))
+                    .size(54.dp)
+                    .clip(RoundedCornerShape(Dimens.Space18))
                     .background(iconContainerColor)
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = iconColor,
-                    modifier = Modifier.size(Dimens.Space24)
+                    modifier = Modifier.size(Dimens.Space28)
                 )
             }
             Column(modifier = Modifier.weight(1f)) {

@@ -80,7 +80,7 @@ fun LyricsHeader(song: Song, onOpenSettings: () -> Unit) {
                 text = song.artist,
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

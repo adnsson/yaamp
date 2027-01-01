@@ -19,39 +19,42 @@ Yet Another Android Music Player built to fulfill my needs—a simple, expressiv
 
 ## Screenshots
 
+<summary><b>Dark mode</b></summary>
+<br>
+
 <p align="center">
-<img src="docs/screenshots/en/home_dark.png" alt="Home" width="24%">
-<img src="docs/screenshots/en/library_dark.png" alt="Library" width="24%">
-<img src="docs/screenshots/en/detail_dark.png" alt="Artist" width="24%">
-<img src="docs/screenshots/en/playlist_dark.png" alt="Playlist" width="24%">
+<img src="docs/screenshots/home_dark.png" alt="Home" width="24%">
+<img src="docs/screenshots/library_dark.png" alt="Library" width="24%">
+<img src="docs/screenshots/detail_dark.png" alt="Artist" width="24%">
+<img src="docs/screenshots/playlist_dark.png" alt="Playlist" width="24%">
 </p>
 
 <p align="center">
-<img src="docs/screenshots/en/nowplaying_dark.png" alt="Now Playing" width="24%">
-<img src="docs/screenshots/en/lyrics_dark.png" alt="Lyrics" width="24%">
-<img src="docs/screenshots/en/eq_dark.png" alt="Equalizer" width="24%">
-<img src="docs/screenshots/en/settings_dark.png" alt="Settings" width="24%">
+<img src="docs/screenshots/nowplaying_dark.png" alt="Now Playing" width="24%">
+<img src="docs/screenshots/lyrics_dark.png" alt="Lyrics" width="24%">
+<img src="docs/screenshots/eq_dark.png" alt="Equalizer" width="24%">
+<img src="docs/screenshots/settings_dark.png" alt="Settings" width="24%">
 </p>
 
-<details>
+
 <summary><b>Light mode</b></summary>
 <br>
 
 <p align="center">
-<img src="docs/screenshots/en/home_light.png" alt="Home" width="24%">
-<img src="docs/screenshots/en/library_light.png" alt="Library" width="24%">
-<img src="docs/screenshots/en/detail_light.png" alt="Artist" width="24%">
-<img src="docs/screenshots/en/playlist_light.png" alt="Playlist" width="24%">
+<img src="docs/screenshots/home_light.png" alt="Home" width="24%">
+<img src="docs/screenshots/library_light.png" alt="Library" width="24%">
+<img src="docs/screenshots/detail_light.png" alt="Artist" width="24%">
+<img src="docs/screenshots/playlist_light.png" alt="Playlist" width="24%">
 </p>
 
 <p align="center">
-<img src="docs/screenshots/en/nowplaying_light.png" alt="Now Playing" width="24%">
-<img src="docs/screenshots/en/lyrics_light.png" alt="Lyrics" width="24%">
-<img src="docs/screenshots/en/eq_light.png" alt="Equalizer" width="24%">
-<img src="docs/screenshots/en/settings_light.png" alt="Settings" width="24%">
+<img src="docs/screenshots/nowplaying_light.png" alt="Now Playing" width="24%">
+<img src="docs/screenshots/lyrics_light.png" alt="Lyrics" width="24%">
+<img src="docs/screenshots/eq_light.png" alt="Equalizer" width="24%">
+<img src="docs/screenshots/settings_light.png" alt="Settings" width="24%">
 </p>
 
-</details>
+
 
 ## Variants
 
